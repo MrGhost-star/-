@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Sensors
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Mic
@@ -42,6 +43,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -163,6 +165,7 @@ fun RedesignedHomeScreen(
     }
 
     var chartWindow by remember { mutableStateOf(ChartWindow.H24) }
+    var showCustomizeDialog by remember { mutableStateOf(false) }
     var pendingVoiceCommand by remember { mutableStateOf<ParsedVoiceCommand?>(null) }
     var voiceUnavailableMessage by remember { mutableStateOf<String?>(null) }
 
@@ -245,6 +248,11 @@ fun RedesignedHomeScreen(
                             icon = Icons.Rounded.Settings,
                             description = "الإعدادات",
                             onClick = { onOpenSubScreen(SubScreen.SETTINGS) },
+                        )
+                        HeaderIconButton(
+                            icon = Icons.Outlined.Tune,
+                            description = "تخصيص الرئيسية",
+                            onClick = { showCustomizeDialog = true },
                         )
                     }
                 }
@@ -608,6 +616,32 @@ fun RedesignedHomeScreen(
                 }
             }
         }
+    }
+
+    if (showCustomizeDialog) {
+        AlertDialog(
+            onDismissRequest = { showCustomizeDialog = false },
+            title = { Text("تخصيص الرئيسية") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HomeCardId.entries.forEach { card ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { onToggleHomeCard(card.name) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = card.name !in settings.hiddenHomeCards,
+                                onCheckedChange = { onToggleHomeCard(card.name) },
+                            )
+                            Text(card.labelAr, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCustomizeDialog = false }) { Text("تم") }
+            },
+        )
     }
 
     pendingVoiceCommand?.let { cmd ->
