@@ -90,6 +90,12 @@ data class SleepMorningComparison(
 )
 
 object GlucoseAnalyticsEngine {
+    /** Average of the latest populated daily schedule slots; empty slots do not count. */
+    fun computeDailyScheduleAverageMgDl(slotValues: List<Double?>): Double? =
+        slotValues.filterNotNull().filter { it.isFinite() }
+            .takeIf { it.isNotEmpty() }
+            ?.average()
+
     private const val MAX_CGM_GAP_MILLIS = 15L * 60L * 1000L
 
     private data class TimeWeightedSensorStats(

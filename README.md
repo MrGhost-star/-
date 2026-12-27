@@ -14,7 +14,7 @@
 
 - **الرئيسية:** ملخص اليوم، آخر قراءة متاحة، مؤشرات السكر، التنبيهات، المواعيد والاختصارات.
 - **الجلوكوز والمراقبة:** سجل القراءات مع المصدر والوقت، رسوم بيانية، تاريخ القراءات، وحالة البيانات المتاحة.
-- **جدول القياسات:** سبع خانات يومية قابلة للتعديل، مع التقويم وحفظ السجلات السابقة.
+- **جدول القياسات:** قالب يومي موحد بسبع خانات، ومتوسط يومي يُحسب تلقائيًا من الخانات المدخلة فقط، مع التقويم وحفظ السجلات محليًا. بيانات كل تثبيت تبقى على جهاز المستخدم ولا تُضمّن في الشفرة المصدرية.
 - **التغذية:** تسجيل الوجبات والأطعمة السعودية، والكربوهيدرات والسعرات والعناصر الغذائية والملاحظات.
 - **الأدوية:** ملف الدواء والجرعة الموصوفة التي يدخلها المستخدم، مواعيد التذكير، وسجلات TAKEN/MISSED ومتابعة المخزون.
 - **النشاط والنوم والأعراض:** توثيق النشاط ومدته، النوم، الأعراض، وربط الأحداث زمنيًا بالسجلات.
@@ -97,7 +97,7 @@ macOS / Linux:
 
 - **Home:** daily overview, latest available reading, glucose indicators, alerts, appointments, and shortcuts.
 - **Glucose monitoring:** timestamped readings with source labels, charts, history, and available data status.
-- **Daily schedule:** seven configurable measurement slots, a calendar, and historical entries.
+- **Daily schedule:** a shared seven-slot template with a live daily average calculated only from populated slots, calendar navigation, and local history. User readings remain in the app's local device database and are never bundled into the public source.
 - **Nutrition:** meal and Saudi-food logging, carbohydrates, calories, nutrients, and notes.
 - **Medication:** user-entered prescribed medication details, reminders, TAKEN/MISSED logs, and stock tracking.
 - **Activity, sleep, and symptoms:** duration-based activity records, sleep logs, symptom records, and timeline context.

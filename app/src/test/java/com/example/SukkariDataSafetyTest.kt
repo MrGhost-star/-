@@ -391,6 +391,25 @@ class SukkariDataSafetyTest {
     }
 
     @Test
+    fun dailyScheduleAverageIgnoresEmptySlotsAndReturnsNullForAnEmptyDay() {
+        assertEquals(
+            150.0,
+            GlucoseAnalyticsEngine.computeDailyScheduleAverageMgDl(
+                listOf(100.0, 200.0, null, null, null, null, null),
+            )!!,
+            0.001,
+        )
+        assertEquals(
+            180.0,
+            GlucoseAnalyticsEngine.computeDailyScheduleAverageMgDl(
+                listOf(100.0, 200.0, 240.0, null, 180.0, null, null),
+            )!!,
+            0.001,
+        )
+        assertNull(GlucoseAnalyticsEngine.computeDailyScheduleAverageMgDl(List(7) { null }))
+    }
+
+    @Test
     fun customReminderUsesOnlySelectedArabicWeekdays() {
         val scheduler = ReminderScheduler(context)
         val next = scheduler.nextCustomReminderTriggerMillis(

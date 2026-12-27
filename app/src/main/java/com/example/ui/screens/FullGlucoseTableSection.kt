@@ -65,6 +65,7 @@ import com.example.data.db.GlucoseReadingEntity
 import com.example.data.model.GlucoseSource
 import com.example.data.model.ReadingPeriod
 import com.example.data.prefs.UserSettings
+import com.example.domain.analytics.GlucoseAnalyticsEngine
 import com.example.ui.components.AddOrEditReadingDialog
 import com.example.ui.components.DAILY_TABLE_SLOTS
 import com.example.ui.components.QuickSlotReadingDialog
@@ -73,6 +74,7 @@ import com.example.ui.components.glucoseStatusLabel
 import com.example.ui.theme.SukkariTheme
 import com.example.util.DateTimeHelper
 import com.example.util.PdfReportGenerator
+import java.util.Locale
 
 private data class TableRangeOption(val label: String, val days: Int?)
 
@@ -83,8 +85,8 @@ private data class TableCellSelection(
 )
 
 /**
- * Full 8-column daily glucose tracking schedule in RTL order:
- * التاريخ | قبل الإفطار | بعد الإفطار بساعتين | قبل الغداء | بعد الغداء بساعتين | قبل العشاء | بعد العشاء بساعتين | قبل النوم
+ * Full daily glucose tracking schedule with a live average column in RTL order:
+ * التاريخ | 7 measurement slots | متوسط اليوم (populated slots only)
  */
 @Composable
 fun FullGlucoseTableSection(
@@ -170,6 +172,7 @@ fun FullGlucoseTableSection(
     val hScroll = rememberScrollState()
     val dateColWidth = 112.dp
     val slotColWidth = 96.dp
+    val averageColWidth = 104.dp
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -361,6 +364,19 @@ fun FullGlucoseTableSection(
                                 )
                             }
                         }
+                        Box(
+                            modifier = Modifier.width(averageColWidth).padding(horizontal = 6.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "متوسط اليوم",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                            )
+                        }
                     }
 
                     // Data Rows
@@ -479,6 +495,41 @@ fun FullGlucoseTableSection(
                                                 )
                                             }
                                         }
+                                    }
+                                }
+                            }
+                            val dailySlotValues = DAILY_TABLE_SLOTS.map { slot ->
+                                dayMap[slot].orEmpty().firstOrNull()?.valueMgDl
+                            }
+                            val dailyAverage = GlucoseAnalyticsEngine.computeDailyScheduleAverageMgDl(dailySlotValues)
+                            val filledSlots = dailySlotValues.count { it != null && it.isFinite() }
+                            Box(
+                                modifier = Modifier
+                                    .width(averageColWidth)
+                                    .heightIn(min = 56.dp)
+                                    .border(width = 0.5.dp, color = ext.cardBorder.copy(alpha = 0.7f))
+                                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (dailyAverage == null) {
+                                    Text(
+                                        text = "—",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                    )
+                                } else {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = String.format(Locale.getDefault(), "%.1f", settings.unit.fromMgDl(dailyAverage)),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Text(
+                                            text = "من $filledSlots قياسات",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                     }
                                 }
                             }

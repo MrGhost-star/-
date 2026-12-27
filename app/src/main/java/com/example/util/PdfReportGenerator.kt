@@ -228,14 +228,21 @@ object PdfReportGenerator {
         }
         val sb = StringBuilder()
         sb.append('\uFEFF') // UTF-8 BOM for Arabic Excel compatibility
-        sb.appendLine("التاريخ,${slots.joinToString(",") { it.labelAr }}")
+        sb.appendLine("التاريخ,${slots.joinToString(",") { it.labelAr }},متوسط اليوم")
         grouped.keys.sortedDescending().forEach { dayStart ->
             val dateLabel = DateTimeHelper.formatCompactGregorian(dayStart, tz)
             val cells = slots.map { slot ->
                 val vals = grouped[dayStart]?.get(slot).orEmpty().sortedByDescending { it.measuredAtMillis }
                 if (vals.isEmpty()) "—" else vals.joinToString(" / ") { settings.unit.format(it.valueMgDl) }
             }
-            sb.appendLine("$dateLabel,${cells.joinToString(",")}")
+            val latestSlotValues = slots.map { slot ->
+                grouped[dayStart]?.get(slot).orEmpty().maxByOrNull { it.measuredAtMillis }?.valueMgDl
+            }
+            val average = GlucoseAnalyticsEngine.computeDailyScheduleAverageMgDl(latestSlotValues)
+            val averageCell = average?.let {
+                String.format(java.util.Locale.US, "%.1f", settings.unit.fromMgDl(it))
+            } ?: "—"
+            sb.appendLine("$dateLabel,${cells.joinToString(",")},$averageCell")
         }
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val file = File(dir, "sukkari_schedule_table_${System.currentTimeMillis()}.csv")
