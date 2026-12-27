@@ -76,6 +76,7 @@ import com.example.data.prefs.UserSettings
 import com.example.data.reference.FoodReferenceItem
 import com.example.data.reference.SaudiFoodDatabase
 import com.example.domain.analytics.GlucoseAnalyticsEngine
+import com.example.domain.sensor.Libre3ReadingSelection
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.theme.SukkariTheme
@@ -153,7 +154,24 @@ private fun MealsTabContent(
     var selectedCategory by remember { mutableStateOf("الكل") }
     var prefillItem by remember { mutableStateOf<FoodReferenceItem?>(null) }
 
-    val impacts = remember(meals, readings) { GlucoseAnalyticsEngine.computeMealImpact(meals, readings) }
+    val sensorReadings = remember(readings) { Libre3ReadingSelection.sensorOnly(readings) }
+    val impacts = remember(meals, sensorReadings) {
+        GlucoseAnalyticsEngine.computeMealImpact(meals, sensorReadings)
+    }
+    val todayStart = remember(settings.travelTimeZoneId) {
+        DateTimeHelper.startOfDayMillis(System.currentTimeMillis(), settings.travelTimeZoneId)
+    }
+    val todayMeals = remember(meals, todayStart) {
+        meals.filter { it.timestampMillis >= todayStart }
+    }
+    val todayCarbs = remember(todayMeals) { todayMeals.sumOf { it.carbsGrams } }
+    val todayCalories = remember(todayMeals) { todayMeals.sumOf { it.calories } }
+    val todaySensorLinkedMeals = remember(impacts, todayStart) {
+        impacts.count {
+            it.meal.timestampMillis >= todayStart &&
+                (it.preReading != null || it.postReading != null)
+        }
+    }
     val filteredCatalog = remember(search, selectedCategory) {
         SaudiFoodDatabase.items.filter {
             (selectedCategory == "الكل" || it.categoryAr == selectedCategory) &&
@@ -162,19 +180,67 @@ private fun MealsTabContent(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("nutrition_screen"),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item(key = "nutrition_hero") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = ext.heroStart),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
+                                .background(ext.heroText.copy(alpha = 0.13f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Rounded.Restaurant, null, tint = ext.apricotAccent, modifier = Modifier.size(23.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("تغذيتك اليوم", style = MaterialTheme.typography.titleLarge, color = ext.heroText, fontWeight = FontWeight.Bold)
+                            Text(
+                                "وجباتك مع سجل قراءات حساس Libre 3",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ext.heroSubText,
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        NutritionHeroMetric("الوجبات", todayMeals.size.toString(), ext.heroText)
+                        NutritionHeroMetric("الكربوهيدرات", todayCarbs.toInt().toString() + " جم", ext.apricotAccent)
+                        NutritionHeroMetric("السعرات", todayCalories.toInt().toString(), ext.heroText)
+                        NutritionHeroMetric("قراءات مرتبطة", todaySensorLinkedMeals.toString(), ext.heroSubText)
+                    }
+                    Text(
+                        "الارتباط بقراءات الحساس يظهر عند توفر قراءة قبل الوجبة أو بعدها. التزامن الزمني لا يثبت السببية.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ext.heroSubText,
+                    )
+                }
+            }
+        }
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = { prefillItem = null; showAddDialog = true },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("add_meal_manual_button"),
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp).testTag("add_meal_manual_button"),
+                    shape = RoundedCornerShape(16.dp),
                 ) {
                     Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("تسجيل وجبة يدوية / صورة")
+                    Text("إضافة وجبة")
                 }
             }
         }
@@ -182,10 +248,10 @@ private fun MealsTabContent(
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
-                placeholder = { Text("ابحث في الأطعمة السعودية والعربية...") },
+                placeholder = { Text("ابحث في الأطعمة السعودية والخليجية...") },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("nutrition_food_search"),
             )
         }
         item {
@@ -233,8 +299,8 @@ private fun MealsTabContent(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(SaudiFoodDatabase.items.take(10)) { item ->
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = ext.apricotCard.copy(alpha = 0.78f)),
-                            border = BorderStroke(1.dp, ext.apricotAccent.copy(alpha = 0.35f)),
+                            colors = CardDefaults.cardColors(containerColor = ext.sageCard.copy(alpha = 0.90f)),
+                            border = BorderStroke(1.dp, ext.cardBorder.copy(alpha = 0.65f)),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                             modifier = Modifier.width(154.dp).clickable {
                                 prefillItem = item
@@ -322,19 +388,31 @@ private fun MealsTabContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (impact.preReading != null || impact.postReading != null) {
-                            Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), shape = MaterialTheme.shapes.small) {
+                            Surface(color = ext.mintCard.copy(alpha = 0.72f), shape = MaterialTheme.shapes.small) {
                                 Text(
                                     text = buildString {
-                                        append("ارتباط زمني بالسكر: ")
-                                        impact.preReading?.let { append("قبل ${settings.unit.format(it.valueMgDl)} ") }
-                                        impact.postReading?.let { append("• بعد ${settings.unit.format(it.valueMgDl)} ") }
+                                        append("ارتباط زمني بقراءات Libre 3: ")
+                                        impact.preReading?.let { append("قبل الوجبة ${settings.unit.format(it.valueMgDl)} ") }
+                                        impact.postReading?.let { append("• بعدها ${settings.unit.format(it.valueMgDl)} ") }
                                         impact.deltaMgDl?.let {
                                             val sign = if (it >= 0) "+" else ""
-                                            append("($sign${settings.unit.format(it)})")
+                                            append("• التغير ${sign}${settings.unit.format(it)} ")
                                         }
-                                        append(" — تزامن فقط وليس إثبات سببية.")
+                                        append("— تزامن فقط وليس إثباتًا لسببية الوجبة.")
                                     },
                                     style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(8.dp),
+                                )
+                            }
+                        } else {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                shape = MaterialTheme.shapes.small,
+                            ) {
+                                Text(
+                                    "لا تتوفر قراءة Libre 3 مناسبة حول وقت هذه الوجبة.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(8.dp),
                                 )
                             }
@@ -354,6 +432,19 @@ private fun MealsTabContent(
                 showAddDialog = false
             },
         )
+    }
+}
+
+
+@Composable
+private fun NutritionHeroMetric(
+    label: String,
+    value: String,
+    color: androidx.compose.ui.graphics.Color,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.82f), maxLines = 1)
     }
 }
 
