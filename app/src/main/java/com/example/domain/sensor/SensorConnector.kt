@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class SensorConnectionState(val labelAr: String) {
-    WAITING_OFFICIAL_SDK("بانتظار تكامل Abbott الرسمي"),
+    WAITING_OFFICIAL_SDK("محرك Libre 3 المباشر قيد الدمج"),
     BRIDGE_LISTENING("جسر Juggluco المحلي يستمع"),
     BRIDGE_CONNECTED("متصل عبر جسر Juggluco المحلي"),
     BRIDGE_STALE("توقف استقبال بيانات الجسر"),
@@ -57,7 +57,7 @@ interface GlucoseSensorConnector {
 
 /**
  * Extensible connector contract for FreeStyle Libre 3 / Libre 3 Plus.
- * Strictly avoids reverse-engineering proprietary encrypted Abbott protocols.
+ * The direct BLE engine is not integrated yet. Nearby-device discovery must never be treated as a sensor connection.
  */
 class Libre3OfficialConnector(
     override val supportedType: SensorType = SensorType.LIBRE_3,
