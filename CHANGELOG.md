@@ -1,5 +1,26 @@
 # سجل التغييرات | Changelog
 
+## 0.1.1 — 27 ديسمبر 2026 | إعادة تصميم Android على مراحل
+
+### العربية
+- توحيد التبويبات الأساسية: الرئيسية، الجلوكوز، الجدول، التغذية، الأدوية؛ ووضع بقية الخدمات داخل مدخل واضح من الرئيسية.
+- جعل الرئيسية sensor-first: القراءة والرسوم وملخص 24 ساعة تعتمد على قراءات Libre 3 الموسومة كمصدر حساس فقط. الإدخال اليدوي خيار ثانوي.
+- تحديث شاشة الجلوكوز لعرض حالة مصدر البيانات وحداثة القراءة، وفصل القراءات اليدوية والمستوردة.
+- تحويل جدول القياسات إلى سبع فترات زمنية لقراءات Libre 3؛ غياب البيانات لا يُسمى «قياسًا فائتًا»، ولا يُطلب من المستخدم وخز الإصبع.
+- إعادة تصميم شاشة التغذية وإضافة ملخص يومي، مع قصر مقارنة الوجبات على قراءات Libre 3 وتوضيح أن التزامن لا يثبت السببية.
+- إضافة اختبارات لاختيار قراءات الحساس واستبعاد اليدوي والمستورَد والمحذوف، والتنقل والبحث في الأطعمة.
+
+### English
+- Unified the primary tabs: Home, Glucose, Schedule, Nutrition, and Medication. Less-used services are available from a clear Home entry.
+- Made Home sensor-first: the latest reading, chart, and 24-hour metrics use only Libre 3 sensor-source readings. Manual entry is secondary.
+- Updated glucose monitoring to surface data-source/freshness context and keep manual/imported values separate.
+- Reframed the daily schedule as seven Libre 3 time windows; missing sensor data is not called a missed finger-stick.
+- Redesigned Nutrition with a daily summary; meal comparisons use Libre 3 readings only and state that timing does not prove causality.
+- Added tests for sensor-source selection, manual/imported/deleted exclusion, primary navigation, and food search.
+
+> ملاحظة / Note: This is an incremental UI redesign, not clinical or real-device validation. Direct Abbott Libre 3 Bluetooth remains unimplemented; the optional Jugglco bridge requires device testing. Room database encryption remains incomplete.
+
+
 ## 0.1.0 — 27 ديسمبر 2026
 
 ### العربية
