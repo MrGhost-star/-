@@ -27,6 +27,7 @@ import com.example.data.prefs.PreferencesManager
 import com.example.data.prefs.UserSettings
 import com.example.data.repository.SukkariRepository
 import com.example.domain.analytics.GlucoseAnalyticsEngine
+import com.example.domain.sensor.Libre3ReadingSelection
 import com.example.util.EncryptedBackupManager
 import com.example.util.ReminderScheduler
 import kotlinx.coroutines.flow.first
@@ -429,4 +430,35 @@ class SukkariDataSafetyTest {
                 calendar.get(Calendar.DAY_OF_WEEK) == Calendar.TUESDAY
         )
     }
+
+    @Test
+    fun libre3MonitorSelectionExcludesManualImportedAndDeletedReadings() {
+        val oldSensor = reading(1_780_000_000_000L, 112.0, GlucoseSource.SENSOR_DIRECT)
+        val newSensor = reading(1_780_000_300_000L, 124.0, GlucoseSource.SENSOR_DIRECT)
+        val manual = reading(1_780_000_100_000L, 140.0, GlucoseSource.MANUAL)
+        val imported = reading(1_780_000_200_000L, 150.0, GlucoseSource.IMPORTED)
+        val deletedSensor = reading(1_780_000_400_000L, 130.0, GlucoseSource.SENSOR_DIRECT)
+            .copy(isDeleted = true)
+
+        val selected = Libre3ReadingSelection.sensorOnly(
+            listOf(newSensor, manual, deletedSensor, imported, oldSensor),
+        )
+
+        assertEquals(
+            listOf(oldSensor.measuredAtMillis, newSensor.measuredAtMillis),
+            selected.map { it.measuredAtMillis },
+        )
+        assertTrue(selected.all { it.source == GlucoseSource.SENSOR_DIRECT.name && !it.isDeleted })
+    }
+
+    @Test
+    fun libre3MonitorSelectionReturnsEmptyWhenNoSensorReadingsExist() {
+        val values = listOf(
+            reading(1_780_000_000_000L, 100.0, GlucoseSource.MANUAL),
+            reading(1_780_000_300_000L, 120.0, GlucoseSource.IMPORTED),
+        )
+
+        assertTrue(Libre3ReadingSelection.sensorOnly(values).isEmpty())
+    }
+
 }
