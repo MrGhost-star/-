@@ -27,9 +27,10 @@
 - **الواجهة والتنقل:** هوية موحدة RTL بخط IBM Plex Arabic وأخضر غابي وعاجي ولمسات نعناع ومشمشي. التبويبات الأساسية الظاهرة: الرئيسية، الجلوكوز، الجدول، التغذية، الأدوية. «بقية الخدمات» متاحة من أعلى الرئيسية، وليست تبويبًا سفليًا يزاحم الاستخدام اليومي.
 
 ## حالة Libre 3 وLibre 3 Plus
-- **الاتصال المباشر المستقل عبر Bluetooth غير منفذ.** فاحص BLE يبحث عن الأجهزة القريبة فقط ولا يقرأ بيانات المستشعر.
-- يوجد مسار اختياري لاستيراد البيانات عبر جسر Juggluco المحلي (بث أو HTTP على loopback).
-- جسر Juggluco يحتاج إعدادًا واختبارًا على هاتف ومستشعر فعليين.
+- **الاتصال المباشر المستقل عبر Bluetooth ما زال غير منفذ.** فاحص BLE الحالي يكتشف الأجهزة القريبة فقط ولا يقرأ بيانات المستشعر.
+- تم اختيار محرك Android مفتوح المصدر من Juggluco لدمجه بعد عزله عن تطبيقه الأصلي؛ مصدر المراجعة مثبت في [إشعار Juggluco](third_party/Juggluco/README.md).
+- تفاصيل الترخيص والتبعيات وخطوات الدمج والاختبار في [خطة دمج Libre 3 المباشر](docs/LIBRE3_DIRECT_INTEGRATION.md).
+- الجسر المحلي الحالي عبر Juggluco ما زال اختياريًا ويحتاج إعدادًا واختبارًا على هاتف ومستشعر فعليين.
 - لا توقف تطبيق Abbott أو وسيلة المراقبة المعتمدة لديك اعتمادًا على هذا المشروع.
 
 ## الأمان والخصوصية
@@ -84,7 +85,7 @@ macOS / Linux:
 راجع [دليل المساهمة](CONTRIBUTING.md) و[سجل التغييرات](CHANGELOG.md). كل تغيير وظيفي يحدّث هذا README بالعربية أولًا ثم الإنجليزية، مع تحديث حالة المشروع؛ وتُحدّث وثيقة الأمان عند تغيّر البيانات أو الصلاحيات أو التشفير.
 
 ## الترخيص
-لم يُحدَّد ترخيص مفتوح المصدر بعد. النشر العام لا يمنح تلقائيًا إذن إعادة الاستخدام أو إعادة التوزيع. أضف ملف LICENSE بعد اختيار الترخيص.
+المشروع مرخص وفق GNU GPL-3.0-or-later؛ راجع ملف [LICENSE](LICENSE). يَظهر إشعار مصدر Juggluco ونسخته المثبتة في `third_party/Juggluco/README.md`. لا يعني وجود ملفات الترخيص وإشعار المصدر أن محرك Libre 3 قد نُقل أو أصبح قابلًا للتشغيل بعد.
 
 ---
 
@@ -110,9 +111,10 @@ macOS / Linux:
 - **Interface and navigation:** unified Arabic RTL identity with IBM Plex Arabic, forest green, warm ivory, mint and apricot accents. Five primary tabs stay visible: Home, Glucose, Schedule, Nutrition, and Medication. Less-used tools are opened from Home, not a bottom-bar More tab.
 
 ## Libre 3 / Libre 3 Plus status
-- **Direct standalone Bluetooth sensor connectivity is not implemented.** BLE performs discovery only; it does not read sensor glucose data.
-- An optional local Juggluco bridge imports readings through broadcasts or loopback HTTP.
-- The Juggluco path requires configuration and real phone/sensor validation.
+- **Standalone direct Bluetooth connectivity is still not implemented.** The current BLE scanner discovers nearby devices only; it does not read sensor glucose data.
+- An Android open-source Juggluco engine has been selected for extraction from its original app; the reviewed source revision is pinned in the [upstream notice](third_party/Juggluco/README.md).
+- Licensing, dependencies, extraction boundaries, and validation gates are documented in [the direct integration plan](docs/LIBRE3_DIRECT_INTEGRATION.md).
+- The existing local Juggluco bridge remains optional and requires real phone/sensor validation.
 - Do not discontinue Abbott or another approved glucose-monitoring method based on this project.
 
 ## Security and privacy
@@ -160,4 +162,4 @@ Unit and Robolectric tests do not prove real Libre 3 connectivity, background de
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Every user-visible feature or behavior change must update this README in Arabic first and then English, plus project status. Update the security guide whenever data handling, permissions, or encryption changes.
 
 ## License
-No open-source license has been selected yet. Public visibility alone does not grant permission to reuse or redistribute the code. Add a LICENSE file after choosing the intended license.
+The project is licensed under GNU GPL-3.0-or-later; see [LICENSE](LICENSE). Juggluco attribution and the reviewed source revision are recorded in `third_party/Juggluco/README.md`. The license and attribution files do not mean the Libre 3 engine has been ported or is runnable yet.
