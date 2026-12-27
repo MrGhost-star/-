@@ -28,6 +28,12 @@ import com.example.data.model.TrendDirection
 import com.example.data.prefs.UserSettings
 import kotlinx.coroutines.flow.Flow
 
+data class CsvImportResult(
+    val imported: Int,
+    val duplicates: Int,
+    val invalidRows: Int,
+)
+
 class SukkariRepository(private val dao: SukkariDao) {
     val readings: Flow<List<GlucoseReadingEntity>> = dao.observeReadings()
     val auditLogs: Flow<List<ReadingAuditEntity>> = dao.observeAuditLogs()
@@ -233,28 +239,53 @@ class SukkariRepository(private val dao: SukkariDao) {
     suspend fun addSyncLog(log: SyncLogEntity) = dao.insertSyncLog(log)
 
     /**
-     * Imports readings from a local CSV file with duplicate detection
-     * (matching timestamp within 60s and value within 1 mg/dL).
+     * Imports readings from a CSV export. Measurement times must be supplied as Unix epoch
+     * milliseconds; invalid or timestamp-less rows are rejected instead of assigned a fake time.
      */
-    suspend fun importReadingsFromCsv(csvText: String, sourceLabel: String): Pair<Int, Int> {
-        val existing = dao.getAllReadingsOnce()
+    suspend fun importReadingsFromCsv(csvText: String, sourceLabel: String): CsvImportResult {
+        val records = parseCsvRecords(csvText)
+        if (records.isEmpty()) return CsvImportResult(0, 0, 0)
+
+        val header = records.first().mapIndexed { index, value ->
+            value.trim().removePrefix("\uFEFF").lowercase()
+        }
+        val timestampIndex = header.indexOfFirst {
+            it == "measuredatepochmillis" || it == "measuredatmillis" || it == "measuredat"
+        }
+        val valueIndex = header.indexOfFirst {
+            it == "value_mg_dl" || it == "value_mg/dl"
+        }
+        val periodIndex = header.indexOf("period")
+        val noteIndex = header.indexOf("notes")
+        val now = System.currentTimeMillis()
+        val existing = dao.getAllReadingsOnce().toMutableList()
         var imported = 0
         var duplicates = 0
-        val lines = csvText.lines().drop(1) // skip header
-        lines.forEach { rawLine ->
-            val cols = rawLine.split(",")
-            if (cols.size >= 3) {
-                val mgDl = cols[2].trim().toDoubleOrNull() ?: return@forEach
-                if (mgDl !in 20.0..650.0) return@forEach
-                val periodStr = cols.getOrNull(4)?.trim().orEmpty()
-                val period = runCatching { ReadingPeriod.valueOf(periodStr) }.getOrDefault(ReadingPeriod.RANDOM)
-                val note = cols.getOrNull(5)?.trim().orEmpty()
-                val ts = System.currentTimeMillis() - (lines.size - imported - duplicates) * 60_000L
-                val isDup = existing.any {
-                    kotlin.math.abs(it.valueMgDl - mgDl) < 1.0 &&
-                        kotlin.math.abs(it.measuredAtMillis - ts) < 60_000L
+        var invalidRows = 0
+
+        if (timestampIndex < 0 || valueIndex < 0) {
+            invalidRows = (records.size - 1).coerceAtLeast(0)
+        } else {
+            records.drop(1).filter { row -> row.any { it.isNotBlank() } }.forEach { row ->
+                val timestamp = row.getOrNull(timestampIndex)?.trim()?.toLongOrNull()
+                val mgDl = row.getOrNull(valueIndex)?.trim()?.toDoubleOrNull()
+                if (timestamp == null || timestamp < 1_262_304_000_000L ||
+                    timestamp > now + 5 * 60_000L || mgDl == null || mgDl !in 20.0..650.0
+                ) {
+                    invalidRows++
+                    return@forEach
                 }
-                if (isDup) {
+
+                val periodText = row.getOrNull(periodIndex)?.trim().orEmpty()
+                val period = runCatching { ReadingPeriod.valueOf(periodText) }
+                    .getOrDefault(ReadingPeriod.RANDOM)
+                val note = row.getOrNull(noteIndex).orEmpty()
+                val duplicate = existing.any {
+                    kotlin.math.abs(it.valueMgDl - mgDl) < 1.0 &&
+                        kotlin.math.abs(it.measuredAtMillis - timestamp) < 60_000L
+                }
+
+                if (duplicate) {
                     duplicates++
                 } else {
                     dao.insertReading(
@@ -264,8 +295,20 @@ class SukkariRepository(private val dao: SukkariDao) {
                             originalUnitCode = "mg/dL",
                             source = GlucoseSource.IMPORTED.name,
                             period = period.name,
-                            measuredAtMillis = ts,
-                            receivedAtMillis = System.currentTimeMillis(),
+                            measuredAtMillis = timestamp,
+                            receivedAtMillis = now,
+                            notes = note,
+                        )
+                    )
+                    existing.add(
+                        GlucoseReadingEntity(
+                            valueMgDl = mgDl,
+                            originalValue = mgDl,
+                            originalUnitCode = "mg/dL",
+                            source = GlucoseSource.IMPORTED.name,
+                            period = period.name,
+                            measuredAtMillis = timestamp,
+                            receivedAtMillis = now,
                             notes = note,
                         )
                     )
@@ -273,17 +316,58 @@ class SukkariRepository(private val dao: SukkariDao) {
                 }
             }
         }
+
         dao.insertSyncLog(
             SyncLogEntity(
                 sourceName = sourceLabel,
                 action = "استيراد ملف CSV محلي",
                 importedCount = imported,
                 duplicateCount = duplicates,
-                status = if (imported > 0) "SUCCESS" else "INFO",
-                details = "تم استيراد $imported قراءة وتخطي $duplicates مكررة.",
+                status = when {
+                    imported > 0 -> "SUCCESS"
+                    invalidRows > 0 -> "ERROR"
+                    else -> "INFO"
+                },
+                details = "تم استيراد $imported قراءة، وتخطي $duplicates مكررة، ورفض $invalidRows صفوف غير صالحة أو بلا وقت قياس واضح.",
             )
         )
-        return imported to duplicates
+        return CsvImportResult(imported, duplicates, invalidRows)
+    }
+
+    private fun parseCsvRecords(csvText: String): List<List<String>> {
+        val records = mutableListOf<List<String>>()
+        val row = mutableListOf<String>()
+        val field = StringBuilder()
+        var quoted = false
+        var i = 0
+
+        while (i < csvText.length) {
+            val ch = csvText[i]
+            when {
+                ch == '"' && quoted && i + 1 < csvText.length && csvText[i + 1] == '"' -> {
+                    field.append('"')
+                    i++
+                }
+                ch == '"' -> quoted = !quoted
+                ch == ',' && !quoted -> {
+                    row.add(field.toString())
+                    field.setLength(0)
+                }
+                (ch == '\n' || ch == '\r') && !quoted -> {
+                    if (ch == '\r' && i + 1 < csvText.length && csvText[i + 1] == '\n') i++
+                    row.add(field.toString())
+                    field.setLength(0)
+                    if (row.any { it.isNotBlank() }) records.add(row.toList())
+                    row.clear()
+                }
+                else -> field.append(ch)
+            }
+            i++
+        }
+
+        row.add(field.toString())
+        if (row.any { it.isNotBlank() }) records.add(row.toList())
+        return records
     }
 
     suspend fun getAllReadingsOnce() = dao.getAllReadingsOnce()

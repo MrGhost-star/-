@@ -69,7 +69,10 @@
             </intent-filter>
         </activity>
 
-        <!-- Receives documented local broadcasts from Juggluco (glucodata.Minute / xDrip BgEstimate) -->
+        <!--
+            Cross-app receiver: the receiver validates sender package and UID on Android 14+.
+            On older Android versions these broadcasts are ignored; local HTTP polling remains available.
+        -->
         <receiver
             android:name=".domain.sensor.JugglucoBroadcastReceiver"
             android:enabled="true"

@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Sukkari"
+
+include(":app")

@@ -141,7 +141,7 @@ class SukkariViewModel(application: Application) : AndroidViewModel(application)
         directBridge.effectiveConnectionState(
             broadcastEnabled = s.bridgeBroadcastEnabled,
             pollingEnabled = s.bridgePollingEnabled,
-            lastReceivedMillis = maxOf(s.lastSensorReceivedMillis, b.lastReceivedAtMillis),
+            lastMeasuredMillis = maxOf(s.lastSensorMeasuredMillis, b.lastMeasuredAtMillis),
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SensorConnectionState.WAITING_OFFICIAL_SDK)
     val discoveredBleDevices: StateFlow<List<DiscoveredBleDevice>> = bleScanner.devices

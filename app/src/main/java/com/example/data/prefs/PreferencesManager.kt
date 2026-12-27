@@ -16,7 +16,11 @@ import com.example.data.model.ScheduleSlot
 import com.example.data.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import android.util.Base64
 import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 
 private val Context.dataStore by preferencesDataStore(name = "sukkari_prefs")
 
@@ -56,6 +60,7 @@ data class UserSettings(
     val lastSensorName: String = "",
     val lastSensorAddress: String = "",
     val lastSensorReceivedMillis: Long = 0L,
+    val lastSensorMeasuredMillis: Long = 0L,
     val lastSensorSourceLabel: String = "",
     // Glucose Schedule customization & reminders
     val enabledScheduleSlots: Set<String> = ScheduleSlot.entries.map { it.name }.toSet(),
@@ -115,6 +120,7 @@ class PreferencesManager(private val context: Context) {
         val LAST_SENSOR_NAME = stringPreferencesKey("last_sensor_name")
         val LAST_SENSOR_ADDR = stringPreferencesKey("last_sensor_address")
         val LAST_SENSOR_RECV = longPreferencesKey("last_sensor_received_millis")
+        val LAST_SENSOR_MEASURED = longPreferencesKey("last_sensor_measured_millis")
         val LAST_SENSOR_SRC = stringPreferencesKey("last_sensor_source_label")
         val ENABLED_SLOTS = stringSetPreferencesKey("enabled_schedule_slots")
         val SLOT_REMINDERS = stringSetPreferencesKey("schedule_slot_reminders")
@@ -157,6 +163,7 @@ class PreferencesManager(private val context: Context) {
             lastSensorName = prefs[Keys.LAST_SENSOR_NAME] ?: "",
             lastSensorAddress = prefs[Keys.LAST_SENSOR_ADDR] ?: "",
             lastSensorReceivedMillis = prefs[Keys.LAST_SENSOR_RECV] ?: 0L,
+            lastSensorMeasuredMillis = prefs[Keys.LAST_SENSOR_MEASURED] ?: 0L,
             lastSensorSourceLabel = prefs[Keys.LAST_SENSOR_SRC] ?: "",
             enabledScheduleSlots = prefs[Keys.ENABLED_SLOTS] ?: ScheduleSlot.entries.map { it.name }.toSet(),
             scheduleSlotReminders = prefs[Keys.SLOT_REMINDERS] ?: ScheduleSlot.entries.map { it.name }.toSet(),
@@ -270,11 +277,12 @@ class PreferencesManager(private val context: Context) {
         }
     }
 
-    suspend fun setLastSensorInfo(name: String, address: String, receivedMillis: Long, sourceLabel: String) {
+    suspend fun setLastSensorInfo(name: String, address: String, receivedMillis: Long, sourceLabel: String, measuredMillis: Long = 0L) {
         context.dataStore.edit {
             if (name.isNotBlank()) it[Keys.LAST_SENSOR_NAME] = name
             if (address.isNotBlank()) it[Keys.LAST_SENSOR_ADDR] = address
             if (receivedMillis > 0L) it[Keys.LAST_SENSOR_RECV] = receivedMillis
+            if (measuredMillis > 0L) it[Keys.LAST_SENSOR_MEASURED] = measuredMillis
             if (sourceLabel.isNotBlank()) it[Keys.LAST_SENSOR_SRC] = sourceLabel
         }
     }
@@ -307,12 +315,44 @@ class PreferencesManager(private val context: Context) {
 
     fun verifyPin(rawPin: String, storedHash: String): Boolean {
         if (storedHash.isBlank()) return true
-        return hashPin(rawPin) == storedHash
+        if (rawPin.isBlank()) return false
+
+        return runCatching {
+            if (storedHash.startsWith("pbkdf2-sha256" + '$')) {
+                val parts = storedHash.split('$')
+                if (parts.size != 4) return@runCatching false
+                val iterations = parts[1].toIntOrNull()?.takeIf { it in 100_000..500_000 }
+                    ?: return@runCatching false
+                val salt = Base64.decode(parts[2], Base64.NO_WRAP)
+                val expected = Base64.decode(parts[3], Base64.NO_WRAP)
+                MessageDigest.isEqual(expected, derivePinKey(rawPin, salt, iterations))
+            } else {
+                // Backward-compatible verification; the next PIN change upgrades the hash.
+                val actual = MessageDigest.getInstance("SHA-256")
+                    .digest(("sukkari_local_v1_" + rawPin).toByteArray(Charsets.UTF_8))
+                val expected = storedHash.chunked(2)
+                    .mapNotNull { it.toIntOrNull(16)?.toByte() }.toByteArray()
+                MessageDigest.isEqual(expected, actual)
+            }
+        }.getOrDefault(false)
     }
 
     private fun hashPin(pin: String): String {
-        val salt = "sukkari_local_v1_"
-        val digest = MessageDigest.getInstance("SHA-256").digest((salt + pin).toByteArray())
-        return digest.joinToString("") { "%02x".format(it) }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val iterations = 150_000
+        val digest = derivePinKey(pin, salt, iterations)
+        return "pbkdf2-sha256" + '$' + iterations + '$' +
+            Base64.encodeToString(salt, Base64.NO_WRAP) + '$' +
+            Base64.encodeToString(digest, Base64.NO_WRAP)
+    }
+
+    private fun derivePinKey(pin: String, salt: ByteArray, iterations: Int): ByteArray {
+        val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, 256)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
     }
 }

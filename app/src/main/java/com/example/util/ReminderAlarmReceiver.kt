@@ -54,6 +54,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         // Reschedule next day for repeating daily reminders
                         val repeatHour = intent.getIntExtra(ReminderScheduler.EXTRA_REPEAT_HOUR, -1)
                         val repeatMin = intent.getIntExtra(ReminderScheduler.EXTRA_REPEAT_MINUTE, -1)
+                        val repeatDays = intent.getStringExtra(ReminderScheduler.EXTRA_REPEAT_DAYS) ?: "يومياً"
                         val kind = intent.getStringExtra(ReminderScheduler.EXTRA_KIND).orEmpty()
                         val refKey = intent.getStringExtra(ReminderScheduler.EXTRA_REF_KEY).orEmpty()
                         val tzId = intent.getStringExtra(ReminderScheduler.EXTRA_TZ_ID).orEmpty()
@@ -63,18 +64,27 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                                 kind == ReminderScheduler.KIND_MEDICATION ||
                                 kind == ReminderScheduler.KIND_CUSTOM)
                         ) {
-                            val next = app.reminderScheduler.nextDailyTriggerMillis(repeatHour, repeatMin, tzId)
-                            app.reminderScheduler.scheduleSingleAlarm(
-                                requestCode = reqCode,
-                                triggerAtMillis = next,
-                                title = title,
-                                body = body,
-                                kind = kind,
-                                refKey = refKey,
-                                repeatHour = repeatHour,
-                                repeatMinute = repeatMin,
-                                tzId = tzId,
-                            )
+                            val next = if (kind == ReminderScheduler.KIND_CUSTOM) {
+                                app.reminderScheduler.nextCustomReminderTriggerMillis(
+                                    repeatHour, repeatMin, repeatDays, tzId
+                                )
+                            } else {
+                                app.reminderScheduler.nextDailyTriggerMillis(repeatHour, repeatMin, tzId)
+                            }
+                            if (next != null) {
+                                app.reminderScheduler.scheduleSingleAlarm(
+                                    requestCode = reqCode,
+                                    triggerAtMillis = next,
+                                    title = title,
+                                    body = body,
+                                    kind = kind,
+                                    refKey = refKey,
+                                    repeatHour = repeatHour,
+                                    repeatMinute = repeatMin,
+                                    tzId = tzId,
+                                    repeatDaysLabel = repeatDays,
+                                )
+                            }
                         }
                     } finally {
                         pending.finish()

@@ -94,7 +94,6 @@ abstract class SukkariDatabase : RoomDatabase() {
                     SukkariDatabase::class.java,
                     "sukkari_local.db"
                 ).addMigrations(MIGRATION_1_2)
-                    .fallbackToDestructiveMigration(true)
                     .build()
                     .also { INSTANCE = it }
             }

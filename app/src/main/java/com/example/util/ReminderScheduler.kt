@@ -73,18 +73,29 @@ class ReminderScheduler(private val context: Context) {
         customReminders.forEach { rem ->
             val reqCode = customReminderRequestCode(rem.id)
             if (rem.isEnabled) {
-                val nextTrigger = nextDailyTriggerMillis(rem.hour, rem.minute, settings.travelTimeZoneId)
-                scheduleSingleAlarm(
-                    requestCode = reqCode,
-                    triggerAtMillis = nextTrigger,
-                    title = "تذكير (${rem.category}): ${rem.title}",
-                    body = "موعد التذكير اليومي المحدد في تطبيق سُكّري.",
-                    kind = KIND_CUSTOM,
-                    refKey = rem.id.toString(),
-                    repeatHour = rem.hour,
-                    repeatMinute = rem.minute,
-                    tzId = settings.travelTimeZoneId,
+                val nextTrigger = nextCustomReminderTriggerMillis(
+                    rem.hour,
+                    rem.minute,
+                    rem.repeatDaysLabel,
+                    settings.travelTimeZoneId,
                 )
+                if (nextTrigger != null) {
+                    scheduleSingleAlarm(
+                        requestCode = reqCode,
+                        triggerAtMillis = nextTrigger,
+                        title = "تذكير (${rem.category}): ${rem.title}",
+                        body = "موعد التذكير حسب أيام الأسبوع المحددة في تطبيق سُكّري.",
+                        kind = KIND_CUSTOM,
+                        refKey = rem.id.toString(),
+                        repeatHour = rem.hour,
+                        repeatMinute = rem.minute,
+                        tzId = settings.travelTimeZoneId,
+                        repeatDaysLabel = rem.repeatDaysLabel,
+                    )
+                } else {
+                    // Do not silently turn an unrecognized repeat label into a daily reminder.
+                    cancelRequest(reqCode)
+                }
             } else {
                 cancelRequest(reqCode)
             }
@@ -161,6 +172,7 @@ class ReminderScheduler(private val context: Context) {
         repeatHour: Int,
         repeatMinute: Int,
         tzId: String,
+        repeatDaysLabel: String = "يومياً",
     ) {
         val am = alarmManager ?: return
         val intent = Intent(context, ReminderAlarmReceiver::class.java).apply {
@@ -173,6 +185,7 @@ class ReminderScheduler(private val context: Context) {
             putExtra(EXTRA_REPEAT_HOUR, repeatHour)
             putExtra(EXTRA_REPEAT_MINUTE, repeatMinute)
             putExtra(EXTRA_TZ_ID, tzId)
+            putExtra(EXTRA_REPEAT_DAYS, repeatDaysLabel)
         }
         val pi = PendingIntent.getBroadcast(
             context,
@@ -220,6 +233,59 @@ class ReminderScheduler(private val context: Context) {
         return cal.timeInMillis
     }
 
+    fun nextCustomReminderTriggerMillis(
+        hour: Int,
+        minute: Int,
+        repeatDaysLabel: String,
+        tzId: String,
+    ): Long? {
+        val days = parseRepeatDays(repeatDaysLabel)
+        if (days.isEmpty()) return null
+
+        val tz = TimeZone.getTimeZone(tzId.ifBlank { "Asia/Riyadh" })
+        val now = System.currentTimeMillis()
+        for (offset in 0..7) {
+            val candidate = Calendar.getInstance(tz).apply {
+                timeInMillis = now
+                add(Calendar.DAY_OF_YEAR, offset)
+                set(Calendar.HOUR_OF_DAY, hour.coerceIn(0, 23))
+                set(Calendar.MINUTE, minute.coerceIn(0, 59))
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            if (candidate.get(Calendar.DAY_OF_WEEK) in days && candidate.timeInMillis > now + 5_000L) {
+                return candidate.timeInMillis
+            }
+        }
+        return null
+    }
+
+    private fun parseRepeatDays(label: String): Set<Int> {
+        val normalized = label.trim()
+            .replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+            .lowercase()
+        if (normalized.isBlank() || normalized.contains("يومي") ||
+            normalized.contains("كل يوم") || normalized.contains("daily") ||
+            normalized.contains("every day")
+        ) {
+            return setOf(
+                Calendar.SUNDAY, Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
+                Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY,
+            )
+        }
+
+        val dayNames = linkedMapOf(
+            "الاحد" to Calendar.SUNDAY,
+            "الاثنين" to Calendar.MONDAY,
+            "الثلاثاء" to Calendar.TUESDAY,
+            "الاربعاء" to Calendar.WEDNESDAY,
+            "الخميس" to Calendar.THURSDAY,
+            "الجمعة" to Calendar.FRIDAY,
+            "السبت" to Calendar.SATURDAY,
+        )
+        return dayNames.filterKeys { normalized.contains(it) }.values.toSet()
+    }
+
     fun parseArabicTimeLabel(label: String): Pair<Int, Int> {
         val clean = label.trim()
         val regex = Regex("""(\d{1,2}):(\d{2})""")
@@ -244,6 +310,7 @@ class ReminderScheduler(private val context: Context) {
         const val EXTRA_REPEAT_HOUR = "repeat_hour"
         const val EXTRA_REPEAT_MINUTE = "repeat_minute"
         const val EXTRA_TZ_ID = "tz_id"
+        const val EXTRA_REPEAT_DAYS = "repeat_days"
 
         const val KIND_GLUCOSE_SLOT = "GLUCOSE_SLOT"
         const val KIND_POST_MEAL_ONCE = "POST_MEAL_ONCE"

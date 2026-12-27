@@ -5,6 +5,7 @@ import com.example.data.db.GlucoseReadingEntity
 import com.example.data.db.MealEntity
 import com.example.data.db.MedicationLogEntity
 import com.example.data.db.SleepLogEntity
+import com.example.data.model.GlucoseSource
 import com.example.data.prefs.UserSettings
 import com.example.util.DateTimeHelper
 import java.util.Calendar
@@ -89,6 +90,90 @@ data class SleepMorningComparison(
 )
 
 object GlucoseAnalyticsEngine {
+    private const val MAX_CGM_GAP_MILLIS = 15L * 60L * 1000L
+
+    private data class TimeWeightedSensorStats(
+        val tirPercent: Double,
+        val abovePercent: Double,
+        val belowPercent: Double,
+        val urgentBelowPercent: Double,
+        val weightedMeanMgDl: Double,
+        val coveredMinutes: Double,
+        val coveragePercent: Double,
+        val spanMillis: Long,
+    )
+
+    /**
+     * Integrates the linear segments between consecutive CGM samples.
+     * Segments wider than 15 minutes are treated as missing coverage, not interpolated.
+     */
+    private fun computeTimeWeightedSensorStats(
+        readings: List<GlucoseReadingEntity>,
+        settings: UserSettings,
+    ): TimeWeightedSensorStats? {
+        if (readings.size < 2) return null
+        val spanMillis = readings.last().measuredAtMillis - readings.first().measuredAtMillis
+        if (spanMillis <= 0L) return null
+
+        var coveredMillis = 0.0
+        var inRangeMillis = 0.0
+        var aboveMillis = 0.0
+        var belowMillis = 0.0
+        var urgentBelowMillis = 0.0
+        var glucoseArea = 0.0
+
+        readings.zipWithNext().forEach { (left, right) ->
+            val deltaMillis = right.measuredAtMillis - left.measuredAtMillis
+            if (deltaMillis <= 0L || deltaMillis > MAX_CGM_GAP_MILLIS) return@forEach
+
+            val start = left.valueMgDl
+            val end = right.valueMgDl
+            val duration = deltaMillis.toDouble()
+            coveredMillis += duration
+            glucoseArea += ((start + end) / 2.0) * duration
+
+            val cuts = mutableListOf(0.0, 1.0)
+            val difference = end - start
+            if (difference != 0.0) {
+                listOf(
+                    settings.urgentLowMgDl,
+                    settings.targetLowMgDl,
+                    settings.targetHighMgDl,
+                ).forEach { threshold ->
+                    val t = (threshold - start) / difference
+                    if (t > 0.0 && t < 1.0) cuts.add(t)
+                }
+            }
+            val sortedCuts = cuts.distinct().sorted()
+            sortedCuts.zipWithNext().forEach { (from, to) ->
+                val segmentDuration = duration * (to - from)
+                val midpointValue = start + difference * ((from + to) / 2.0)
+                when {
+                    midpointValue < settings.urgentLowMgDl -> {
+                        urgentBelowMillis += segmentDuration
+                        belowMillis += segmentDuration
+                    }
+                    midpointValue < settings.targetLowMgDl -> belowMillis += segmentDuration
+                    midpointValue > settings.targetHighMgDl -> aboveMillis += segmentDuration
+                    else -> inRangeMillis += segmentDuration
+                }
+            }
+        }
+
+        if (coveredMillis <= 0.0) return null
+        val coverage = (coveredMillis / spanMillis.toDouble() * 100.0).coerceIn(0.0, 100.0)
+        return TimeWeightedSensorStats(
+            tirPercent = inRangeMillis / coveredMillis * 100.0,
+            abovePercent = aboveMillis / coveredMillis * 100.0,
+            belowPercent = belowMillis / coveredMillis * 100.0,
+            urgentBelowPercent = urgentBelowMillis / coveredMillis * 100.0,
+            weightedMeanMgDl = glucoseArea / coveredMillis,
+            coveredMinutes = coveredMillis / 60_000.0,
+            coveragePercent = coverage,
+            spanMillis = spanMillis,
+        )
+    }
+
     fun computeStats(
         readings: List<GlucoseReadingEntity>,
         settings: UserSettings,
@@ -120,29 +205,47 @@ object GlucoseAnalyticsEngine {
         val avg = values.average()
         val min = values.minOrNull()
         val max = values.maxOrNull()
-        val inRange = values.count { it in settings.targetLowMgDl..settings.targetHighMgDl }
-        val above = values.count { it > settings.targetHighMgDl }
-        val below = values.count { it < settings.targetLowMgDl }
-        val urgentBelow = values.count { it < settings.urgentLowMgDl }
         val variance = values.sumOf { (it - avg).pow(2) } / count
         val sd = sqrt(variance)
         val cv = if (avg > 0) (sd / avg) * 100.0 else 0.0
-        val gmi = if (distinctDays >= 14 && count >= 14) 3.31 + (0.02392 * avg) else null
 
-        val sorted = readings.sortedBy { it.measuredAtMillis }
+        // Time-in-range is computed only from sensor-derived CGM points, never sparse manual entries.
+        val sensorReadings = readings
+            .filter { it.source == GlucoseSource.SENSOR_DIRECT.name }
+            .distinctBy { it.measuredAtMillis }
+            .sortedBy { it.measuredAtMillis }
+        val sensorDistinctDays = sensorReadings
+            .map { DateTimeHelper.startOfDayMillis(it.measuredAtMillis, settings.travelTimeZoneId) }
+            .distinct()
+            .size
+        val sensorStats = computeTimeWeightedSensorStats(sensorReadings, settings)
+        val gmi = if (
+            sensorStats != null &&
+            sensorDistinctDays >= 14 &&
+            sensorStats.coveragePercent >= 70.0 &&
+            sensorStats.spanMillis >= 14L * 24L * 60L * 60L * 1000L
+        ) {
+            3.31 + (0.02392 * sensorStats.weightedMeanMgDl)
+        } else {
+            null
+        }
+
+        val sorted = sensorReadings
         var gaps = 0
         for (i in 1 until sorted.size) {
-            val diffHrs = (sorted[i].measuredAtMillis - sorted[i - 1].measuredAtMillis) / 3_600_000.0
-            if (diffHrs > 8.0) gaps++
+            val diffMillis = sorted[i].measuredAtMillis - sorted[i - 1].measuredAtMillis
+            if (diffMillis > MAX_CGM_GAP_MILLIS) gaps++
         }
 
         val note = when {
-            distinctDays < 3 || count < 5 ->
-                "بيانات محدودة ($count قراءات خلال $distinctDays يوم). لا تكفي لاستنتاجات إحصائية قوية."
-            distinctDays < 14 ->
-                "تحليل مبدئي بناءً على $count قراءة خلال $distinctDays يوم. يظهر مؤشر GMI عند توفر 14 يوماً على الأقل."
+            sensorStats == null ->
+                "لا توجد بيانات مستشعر مستمرة كافية لحساب TIR. القراءات اليدوية والمستوردة غير المصنفة كمستشعر لا تُعامل كتغطية CGM."
+            sensorStats.coveragePercent < 70.0 ->
+                "تغطية بيانات المستشعر منخفضة (${sensorStats.coveragePercent.toInt()}%). عُرض TIR للمدة المغطاة فقط، ولم يُعرض GMI."
+            distinctDays < 14 || sensorStats.spanMillis < 14L * 24L * 60L * 60L * 1000L ->
+                "تحليل زمني للقراءات المستشعرة المغطاة. لا تتوفر مدة 14 يومًا مع تغطية كافية لعرض GMI."
             else ->
-                "تحليل مبني على $count قراءة خلال $distinctDays يوماً فعلياً من سجلك المحلي."
+                "TIR محسوب زمنيًا من بيانات المستشعر خلال ${sensorStats.coveredMinutes.toInt()} دقيقة مغطاة، مع استبعاد الفجوات الأكبر من 15 دقيقة."
         }
 
         return GlucoseSummaryStats(
@@ -151,10 +254,10 @@ object GlucoseAnalyticsEngine {
             averageMgDl = avg,
             minMgDl = min,
             maxMgDl = max,
-            tirPercent = (inRange * 100.0) / count,
-            abovePercent = (above * 100.0) / count,
-            belowPercent = (below * 100.0) / count,
-            urgentBelowPercent = (urgentBelow * 100.0) / count,
+            tirPercent = sensorStats?.tirPercent,
+            abovePercent = sensorStats?.abovePercent,
+            belowPercent = sensorStats?.belowPercent,
+            urgentBelowPercent = sensorStats?.urgentBelowPercent,
             stdDevMgDl = sd,
             cvPercent = cv,
             gmiPercent = gmi,

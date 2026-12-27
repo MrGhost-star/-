@@ -77,14 +77,15 @@ class JugglucoLocalBridge(
     fun effectiveConnectionState(
         broadcastEnabled: Boolean,
         pollingEnabled: Boolean,
-        lastReceivedMillis: Long,
+        lastMeasuredMillis: Long,
     ): SensorConnectionState {
         val now = System.currentTimeMillis()
-        val effectiveLast = maxOf(lastReceivedMillis, _state.value.lastReceivedAtMillis)
+        val effectiveMeasured = maxOf(lastMeasuredMillis, _state.value.lastMeasuredAtMillis)
         return when {
-            effectiveLast > 0L && (now - effectiveLast) <= 10 * 60_000L ->
+            effectiveMeasured > 0L && effectiveMeasured <= now + 5 * 60_000L &&
+                (now - effectiveMeasured) <= 10 * 60_000L ->
                 SensorConnectionState.BRIDGE_CONNECTED
-            effectiveLast > 0L ->
+            effectiveMeasured > 0L ->
                 SensorConnectionState.BRIDGE_STALE
             _state.value.isServiceRunning || broadcastEnabled || pollingEnabled ->
                 SensorConnectionState.BRIDGE_LISTENING
@@ -105,6 +106,7 @@ class JugglucoLocalBridge(
                 address = "",
                 receivedMillis = System.currentTimeMillis(),
                 sourceLabel = parsed.sourceTag,
+                measuredMillis = parsed.measuredAtMillis,
             )
             _state.value = _state.value.copy(
                 lastChannelLabel = parsed.sourceTag,
@@ -172,6 +174,7 @@ class JugglucoLocalBridge(
                             address = "127.0.0.1:$port",
                             receivedMillis = System.currentTimeMillis(),
                             sourceLabel = newest.sourceTag,
+                            measuredMillis = newest.measuredAtMillis,
                         )
                     }
                     repository.addSyncLog(
@@ -216,7 +219,7 @@ class JugglucoLocalBridge(
         sourceLabel: String,
     ): Pair<Int, Int> {
         val settings = preferences.settings.first()
-        val existing = repository.getAllReadingsOnce()
+        val existing = repository.getAllReadingsOnce().toMutableList()
         var imported = 0
         var duplicates = 0
         var newestInserted: ParsedBridgeReading? = null
@@ -243,6 +246,16 @@ class JugglucoLocalBridge(
                     trend = item.trend,
                 )
                 imported++
+                existing.add(
+                    GlucoseReadingEntity(
+                        valueMgDl = item.mgDl,
+                        originalValue = item.mgDl,
+                        originalUnitCode = GlucoseUnit.MG_DL.code,
+                        source = GlucoseSource.SENSOR_DIRECT.name,
+                        period = period.name,
+                        measuredAtMillis = item.measuredAtMillis,
+                    )
+                )
                 newestInserted = item
             }
         }
@@ -306,8 +319,12 @@ class JugglucoLocalBridge(
                     else -> -1.0
                 }
                 if (mgDl !in 20.0..650.0) return null
-                val rawTime = intent.getLongExtra("glucodata.Minute.Time", intent.getLongExtra("time", System.currentTimeMillis()))
-                val timeMillis = normalizeTimestampMillis(rawTime)
+                val rawTime = when {
+                    intent.hasExtra("glucodata.Minute.Time") -> intent.getLongExtra("glucodata.Minute.Time", 0L)
+                    intent.hasExtra("time") -> intent.getLongExtra("time", 0L)
+                    else -> return null
+                }
+                val timeMillis = normalizeTimestampMillis(rawTime) ?: return null
                 val rate = if (intent.hasExtra("glucodata.Minute.Rate")) {
                     intent.getFloatExtra("glucodata.Minute.Rate", Float.NaN).takeIf { it.isFinite() }?.toDouble()
                 } else null
@@ -326,9 +343,10 @@ class JugglucoLocalBridge(
             ACTION_XDRIP_BG_ESTIMATE -> {
                 val mgDl = intent.getDoubleExtra("com.eveningoutpost.dexdrip.Extras.BgEstimate", -1.0)
                 if (mgDl !in 20.0..650.0) return null
+                if (!intent.hasExtra("com.eveningoutpost.dexdrip.Extras.Time")) return null
                 val timeMillis = normalizeTimestampMillis(
-                    intent.getLongExtra("com.eveningoutpost.dexdrip.Extras.Time", System.currentTimeMillis())
-                )
+                    intent.getLongExtra("com.eveningoutpost.dexdrip.Extras.Time", 0L)
+                ) ?: return null
                 val slope = if (intent.hasExtra("com.eveningoutpost.dexdrip.Extras.BgSlope")) {
                     intent.getDoubleExtra("com.eveningoutpost.dexdrip.Extras.BgSlope", Double.NaN).takeIf { it.isFinite() }
                 } else null
@@ -358,8 +376,9 @@ class JugglucoLocalBridge(
             val obj = arr.optJSONObject(i) ?: continue
             val sgv = obj.optDouble("sgv", Double.NaN)
             if (!sgv.isFinite() || sgv !in 20.0..650.0) continue
+            if (!obj.has("date")) continue
             val rawDate = obj.optLong("date", 0L)
-            val ts = if (rawDate > 0L) normalizeTimestampMillis(rawDate) else System.currentTimeMillis()
+            val ts = normalizeTimestampMillis(rawDate) ?: continue
             val dir = obj.optString("direction", "")
             val device = obj.optString("device", "").ifBlank { "FreeStyle Libre 3 (Juggluco)" }
             result.add(
@@ -376,10 +395,12 @@ class JugglucoLocalBridge(
         return result
     }
 
-    private fun normalizeTimestampMillis(raw: Long): Long {
-        if (raw <= 0L) return System.currentTimeMillis()
-        // Convert seconds epoch to milliseconds if needed
-        return if (raw < 10_000_000_000L) raw * 1000L else raw
+    private fun normalizeTimestampMillis(raw: Long): Long? {
+        if (raw <= 0L) return null
+        // Convert seconds epoch to milliseconds if needed.
+        val millis = if (raw < 10_000_000_000L) raw * 1000L else raw
+        val now = System.currentTimeMillis()
+        return millis.takeIf { it >= 1_262_304_000_000L && it <= now + 5 * 60_000L }
     }
 
     private fun rateToTrend(rate: Double?): TrendDirection {

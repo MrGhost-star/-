@@ -25,6 +25,9 @@ import java.io.File
 import java.io.FileOutputStream
 
 object PdfReportGenerator {
+    private fun csvEscape(value: String): String =
+        "\"" + value.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ") + "\""
+
     fun generateArabicReportPdf(
         context: Context,
         periodLabel: String,
@@ -182,11 +185,18 @@ object PdfReportGenerator {
         settings: UserSettings,
     ): Uri {
         val sb = StringBuilder()
-        sb.appendLine("MeasuredAt,Value_${settings.unit.code},Value_mg_dL,Source,Period,Notes")
+        sb.appendLine("MeasuredAtLocal,MeasuredAtEpochMillis,Value_mg_dL,Value_${settings.unit.code},Source,Period,Notes")
         readings.forEach { r ->
-            val date = DateTimeHelper.formatShortDateTime(r.measuredAtMillis, settings.travelTimeZoneId).replace(",", " ")
-            val safeNote = r.notes.replace(",", " ").replace("\n", " ")
-            sb.appendLine("$date,${settings.unit.format(r.valueMgDl)},${r.valueMgDl.toInt()},${r.source},${r.period},$safeNote")
+            val fields = listOf(
+                DateTimeHelper.formatShortDateTime(r.measuredAtMillis, settings.travelTimeZoneId),
+                r.measuredAtMillis.toString(),
+                r.valueMgDl.toString(),
+                settings.unit.format(r.valueMgDl),
+                r.source,
+                r.period,
+                r.notes,
+            )
+            sb.appendLine(fields.joinToString(",") { csvEscape(it) })
         }
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val file = File(dir, "sukkari_readings_${System.currentTimeMillis()}.csv")
