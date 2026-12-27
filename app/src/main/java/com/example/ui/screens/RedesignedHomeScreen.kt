@@ -248,9 +248,10 @@ fun RedesignedHomeScreen(
                             onClick = { onOpenSubScreen(SubScreen.ALERTS) },
                         )
                         HeaderIconButton(
-                            icon = Icons.Rounded.Settings,
-                            description = "الإعدادات",
-                            onClick = { onOpenSubScreen(SubScreen.SETTINGS) },
+                            icon = Icons.Rounded.GridView,
+                            description = "بقية الخدمات",
+                            testTag = "home_more_hub_button",
+                            onClick = onOpenMoreHub,
                         )
                         HeaderIconButton(
                             icon = Icons.Outlined.Tune,
@@ -608,7 +609,7 @@ fun RedesignedHomeScreen(
                     modifier = Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .clickable(onClick = onOpenMoreHub)
-                        .testTag("home_more_hub_button"),
+                        .testTag("home_more_hub_card"),
                     color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, ext.cardBorder.copy(alpha = 0.70f)),
@@ -753,6 +754,7 @@ private fun HeaderIconButton(
     icon: ImageVector,
     description: String,
     badgeCount: Int = 0,
+    testTag: String? = null,
     onClick: () -> Unit,
 ) {
     val ext = SukkariTheme.extended
@@ -762,7 +764,12 @@ private fun HeaderIconButton(
         border = BorderStroke(1.dp, ext.cardBorder.copy(alpha = 0.65f)),
     ) {
         Box {
-            IconButton(onClick = onClick, modifier = Modifier.size(43.dp)) {
+            IconButton(
+                onClick = onClick,
+                modifier = Modifier.size(43.dp).then(
+                    if (testTag != null) Modifier.testTag(testTag) else Modifier
+                ),
+            ) {
                 Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface)
             }
             if (badgeCount > 0) {
