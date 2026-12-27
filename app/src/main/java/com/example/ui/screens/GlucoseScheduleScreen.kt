@@ -83,6 +83,7 @@ import com.example.data.model.ScheduleSlot
 import com.example.data.prefs.UserSettings
 import com.example.domain.analytics.GlucoseClassifier
 import com.example.domain.sensor.SensorConnectionState
+import com.example.domain.sensor.Libre3ReadingSelection
 import com.example.ui.components.LibreStyleGlucoseCard
 import com.example.ui.components.MetricTile
 import com.example.ui.theme.SukkariTheme
@@ -130,10 +131,8 @@ fun GlucoseScheduleScreen(
     var recordingTarget by remember { mutableStateOf<Pair<ReadingPeriod, String>?>(null) }
     var detailSlotData by remember { mutableStateOf<Pair<ScheduleSlot, GlucoseReadingEntity>?>(null) }
 
-    val latestGlobal = remember(readings) { readings.maxByOrNull { it.measuredAtMillis } }
-    val latestSensor = remember(readings) {
-        readings.filter { it.source == GlucoseSource.SENSOR_DIRECT.name }.maxByOrNull { it.measuredAtMillis }
-    }
+    val sensorReadings = remember(readings) { Libre3ReadingSelection.sensorOnly(readings) }
+    val latestSensor = remember(sensorReadings) { sensorReadings.lastOrNull() }
 
     val isToday = DateTimeHelper.isSameDay(selectedDateMillis, now, tzId)
     val dayStart = remember(selectedDateMillis, tzId) { DateTimeHelper.startOfDayMillis(selectedDateMillis, tzId) }
@@ -141,11 +140,17 @@ fun GlucoseScheduleScreen(
     val prevDayStart = dayStart - 86_400_000L
     val prevDayEnd = dayStart - 1L
 
-    val dayReadings = remember(readings, dayStart, dayEnd) {
-        readings.filter { it.measuredAtMillis in dayStart..dayEnd }.sortedByDescending { it.measuredAtMillis }
+    val dayReadings = remember(sensorReadings, dayStart, dayEnd) {
+        sensorReadings.filter { it.measuredAtMillis in dayStart..dayEnd }.sortedByDescending { it.measuredAtMillis }
     }
-    val prevDayReadings = remember(readings, prevDayStart, prevDayEnd) {
-        readings.filter { it.measuredAtMillis in prevDayStart..prevDayEnd }
+    val prevDayReadings = remember(sensorReadings, prevDayStart, prevDayEnd) {
+        sensorReadings.filter { it.measuredAtMillis in prevDayStart..prevDayEnd }
+    }
+    val manualDayReadings = remember(readings, dayStart, dayEnd) {
+        readings.filter {
+            !it.isDeleted && it.source != GlucoseSource.SENSOR_DIRECT.name &&
+                it.measuredAtMillis in dayStart..dayEnd
+        }.sortedByDescending { it.measuredAtMillis }
     }
     val dayMeals = remember(meals, dayStart, dayEnd) {
         meals.filter { it.timestampMillis in dayStart..dayEnd }
@@ -171,21 +176,10 @@ fun GlucoseScheduleScreen(
     }
 
     fun statusForSlot(slot: ScheduleSlot, slotReading: GlucoseReadingEntity?): ScheduleSlotStatus {
-        if (slotReading != null) {
-            return if (slotReading.source == GlucoseSource.SENSOR_DIRECT.name) {
-                ScheduleSlotStatus.RECORDED_SENSOR
-            } else {
-                ScheduleSlotStatus.RECORDED
-            }
-        }
-        if (dayEnd < now) return ScheduleSlotStatus.MISSED
-        if (isToday) {
-            val expectedMins = expectedMinutesFor(slot)
-            val expectedTs = dayStart + expectedMins * 60_000L
-            // Only mark as missed after passing expected time by > 90 min (never future slots!)
-            return if (now > expectedTs + 90 * 60_000L) ScheduleSlotStatus.MISSED else ScheduleSlotStatus.NOT_RECORDED
-        }
-        return ScheduleSlotStatus.NOT_RECORDED
+        // Libre 3 is continuous: an empty time window means no received sensor data,
+        // not that the user missed a finger-stick measurement.
+        return if (slotReading != null) ScheduleSlotStatus.RECORDED_SENSOR
+        else ScheduleSlotStatus.NOT_RECORDED
     }
 
     val slotRows = remember(enabledSlots, dayReadings, dayMeals, settings, dayStart, dayEnd, isToday, now) {
@@ -198,10 +192,8 @@ fun GlucoseScheduleScreen(
     }
 
     val completedCount = slotRows.count { it.second != null }
-    val missedCount = slotRows.count { it.third.second == ScheduleSlotStatus.MISSED }
-    val remainingCount = (slotRows.size - completedCount - missedCount).coerceAtLeast(0)
-    val nextDueSlot = slotRows.firstOrNull { it.second == null && it.third.second != ScheduleSlotStatus.MISSED }?.first
-        ?: slotRows.firstOrNull { it.second == null }?.first
+    val remainingCount = (slotRows.size - completedCount).coerceAtLeast(0)
+    val nextDueSlot = slotRows.firstOrNull { it.second == null }?.first
 
     val extraReadings = remember(dayReadings) {
         dayReadings.filter { r ->
@@ -222,9 +214,9 @@ fun GlucoseScheduleScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("جدول قياسات السكر", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("جدول قراءات Libre 3", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        "تسجيل منظم لـ 7 قياسات يومية مرتبطة بأهداف وزارة الصحة",
+                        "ملخص تلقائي لقراءات الحساس خلال 7 فترات من اليوم — دون الحاجة لوخز الإصبع",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -348,8 +340,8 @@ fun GlucoseScheduleScreen(
         // 3. Current Glucose Card + Libre 3 Status
         item(key = "libre_card") {
             LibreStyleGlucoseCard(
-                latest = latestGlobal,
-                allReadings = readings,
+                latest = latestSensor,
+                allReadings = sensorReadings,
                 settings = settings,
                 footerContent = {
                     Row(
@@ -369,7 +361,7 @@ fun GlucoseScheduleScreen(
             )
         }
 
-        // 4. Prominent "+ تسجيل قراءة السكر" Button directly below current card
+        // 4. Secondary manual entry: the sensor remains the default source
         item(key = "add_reading_btn") {
             Button(
                 onClick = { showChoiceSheet = true },
@@ -379,7 +371,7 @@ fun GlucoseScheduleScreen(
             ) {
                 Icon(Icons.Rounded.Add, null)
                 Spacer(Modifier.width(8.dp))
-                Text("+ تسجيل قراءة السكر", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("إضافة قراءة يدوية (اختياري)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -387,12 +379,15 @@ fun GlucoseScheduleScreen(
             // Weekly Comparison Summary
             val startRange = if (viewRange == 1) now - 7L * 86_400_000L else now - 14L * 86_400_000L
             val endRange = if (viewRange == 1) now else now - 7L * 86_400_000L
-            val rangeReadings = readings.filter { it.measuredAtMillis in startRange..endRange }
+            val rangeReadings = sensorReadings.filter { it.measuredAtMillis in startRange..endRange }
             val avg = if (rangeReadings.isNotEmpty()) rangeReadings.map { it.valueMgDl }.average() else null
             val lows = rangeReadings.count { it.valueMgDl < settings.lowThresholdMgDl }
             val highs = rangeReadings.count { it.valueMgDl > settings.postMealTargetHighMgDl }
             val expectedTotal = (enabledSlots.size * 7).coerceAtLeast(1)
-            val scheduledDone = rangeReadings.count { r -> enabledSlots.any { it.period.name == r.period } }
+            val scheduledDone = rangeReadings
+                .map { DateTimeHelper.startOfDayMillis(it.measuredAtMillis, tzId) to it.period }
+                .distinct()
+                .count { pair -> enabledSlots.any { it.period.name == pair.second } }
             val completionPct = ((scheduledDone * 100.0) / expectedTotal).coerceIn(0.0, 100.0).toInt()
 
             item {
@@ -434,7 +429,7 @@ fun GlucoseScheduleScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "$completedCount من ${slotRows.size} قياسات مكتملة",
+                                "$completedCount من " + slotRows.size.toString() + " فترات فيها بيانات حساس",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -447,13 +442,12 @@ fun GlucoseScheduleScreen(
                             trackColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                         )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("مكتمل: $completedCount", style = MaterialTheme.typography.labelMedium, color = ext.inRange, fontWeight = FontWeight.SemiBold)
-                            Text("متبقي: $remainingCount", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("فائت: $missedCount", style = MaterialTheme.typography.labelMedium, color = if (missedCount > 0) ext.low else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("فيها بيانات: $completedCount", style = MaterialTheme.typography.labelMedium, color = ext.inRange, fontWeight = FontWeight.SemiBold)
+                            Text("لا توجد بيانات: $remainingCount", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (isToday && nextDueSlot != null) {
                             Text(
-                                "القياس القادم: ${nextDueSlot.labelAr} (${formatMinutesOfDay(expectedMinutesFor(nextDueSlot), settings.use24HourFormat)})",
+                                "الفترة التالية التي لم تصل منها بيانات: ${nextDueSlot.labelAr}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Medium,
@@ -480,12 +474,8 @@ fun GlucoseScheduleScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("schedule_slot_${slot.name}")
-                        .clickable {
-                            if (reading != null) {
-                                detailSlotData = slot to reading
-                            } else {
-                                recordingTarget = slot.period to slot.labelAr
-                            }
+                        .clickable(enabled = reading != null) {
+                            if (reading != null) detailSlotData = slot to reading
                         },
                 ) {
                     Row(
@@ -552,18 +542,43 @@ fun GlucoseScheduleScreen(
                                 Text(settings.unit.code, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         } else {
-                            OutlinedButton(
-                                onClick = { recordingTarget = slot.period to slot.labelAr },
-                                modifier = Modifier.heightIn(min = 48.dp),
-                            ) {
-                                Text("سجّل")
+                            Text(
+                                "لا توجد بيانات حساس لهذه الفترة",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Manual and imported values stay separate from the Libre 3 sensor view.
+            if (manualDayReadings.isNotEmpty()) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, ext.cardBorder),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("إدخالات يدوية أو مستوردة", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                manualDayReadings.size.toString() + " سجل — محفوظ بشكل منفصل ولا يدخل في مؤشرات Libre 3.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            manualDayReadings.take(4).forEach { manual ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(settings.unit.format(manual.valueMgDl) + " " + settings.unit.code, style = MaterialTheme.typography.bodyMedium)
+                                    Text(DateTimeHelper.formatTime(manual.measuredAtMillis, tzId, settings.use24HourFormat), style = MaterialTheme.typography.labelSmall)
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // Extra readings outside the 7 scheduled slots
+            // Extra sensor readings outside the seven named time windows.
             if (extraReadings.isNotEmpty()) {
                 item {
                     Text(
