@@ -65,6 +65,7 @@ class SukkariNavigationTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("nutrition_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("nutrition_food_search").performTextInput("كبسة")
+        composeRule.onNodeWithTag("nutrition_screen").performScrollToNode(hasText("كبسة دجاج"))
         composeRule.onNodeWithText("كبسة دجاج").assertExists().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("تسجيل وجبة").assertIsDisplayed()
