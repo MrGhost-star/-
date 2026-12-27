@@ -497,8 +497,14 @@ class SukkariComprehensiveTest {
     // Test 10 & MOH Classifier safety rules: bottom navigation tabs exist + MOH classification checks
     @Test
     fun appTabsContainSchedule_andMohClassifierRespectsSafetyRules() {
-        val labels = AppTab.entries.map { it.labelAr }
-        assertEquals(listOf("الرئيسية", "الجلوكوز", "الجدول", "التغذية", "المزيد"), labels)
+        val primaryLabels = AppTab.entries
+            .filter { it != AppTab.MORE }
+            .map { it.labelAr }
+        assertEquals(
+            listOf("الرئيسية", "الجلوكوز", "الجدول", "التغذية", "الأدوية"),
+            primaryLabels,
+        )
+        assertEquals("المزيد", AppTab.MORE.labelAr)
 
         val settings = UserSettings(bedtimeTargetLowMgDl = 0.0, bedtimeTargetHighMgDl = 0.0)
         val bedtimeUnset = GlucoseClassifier.classifyValue(135.0, ReadingPeriod.BEFORE_SLEEP, settings)
