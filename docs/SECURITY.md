@@ -43,3 +43,22 @@
 6. Complete security and real-device testing.
 
 Report vulnerabilities privately to the repository owner. Do not attach real health records to public issues.
+
+
+## تكامل Libre 3 / Juggluco | Libre 3 / Juggluco integration
+
+### العربية
+- يعتمد فرع الدمج الحالي على خطة لفصل محرك Libre 3 من مصدر Android مفتوح المصدر مرخّص GPL-3.0-or-later. لم تُنسخ ملفات المحرك أو المكتبات الثنائية إلى APK في هذه المرحلة.
+- لا توجد مفاتيح مصادقة أو بيانات حساب LibreView أو بيانات حساسات مخزنة في المستودع.
+- لا ينفّذ التطبيق نقل ملكية جلسة الحساس أو إيقاف Abbott/Juggluco تلقائيًا. أي انتقال لاحق إلى اتصال BLE مباشر يجب أن يكون واضحًا للمستخدم وبموافقته.
+- لا يُسمح بتسجيل حزم المصادقة أو المفاتيح أو مواد التشفير أو قيم BLE الحساسة في السجلات. يجب تنقيح السجلات قبل مشاركتها.
+- تبقى قراءات الجسر الحالي محلية، ويجب الحفاظ على فصل قراءات الحساس عن القياسات اليدوية والمستوردة.
+- يجب مراجعة مصدر وترخيص أي مكتبة ثنائية أو SDK خارجي قبل تضمينه في APK؛ لا تستخدم ملفات مأخوذة من APK لمجرد أن upstream يذكرها في تعليمات البناء.
+
+### English
+- This integration branch tracks a plan to isolate the Libre 3 engine from an Android open-source project licensed GPL-3.0-or-later. No engine source files or binary libraries have been copied into the APK at this stage.
+- No authentication keys, LibreView account credentials, or sensor secrets are stored in this repository.
+- The app does not automatically transfer sensor-session ownership or stop Abbott/Juggluco. Any future BLE handover must be explicit and user-authorized.
+- Authentication packets, keys, cryptographic material, and sensitive BLE values must not be written to logs. Logs must be sanitized before sharing.
+- Existing bridge readings remain local, and sensor readings must stay separate from manual/imported readings.
+- Provenance and redistribution terms for every external binary library or SDK must be reviewed before bundling it; do not copy APK-extracted files solely because upstream build notes mention them.
