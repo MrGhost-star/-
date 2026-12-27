@@ -52,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +88,7 @@ import com.example.data.model.SubScreen
 import com.example.data.prefs.UserSettings
 import com.example.domain.analytics.GlucoseAnalyticsEngine
 import com.example.domain.sensor.SensorConnectionState
+import com.example.domain.sensor.Libre3ReadingSelection
 import com.example.ui.components.LibreStyleGlucoseCard
 import com.example.ui.components.MetricTile
 import com.example.ui.components.SukkariGlucoseChart
@@ -130,12 +132,13 @@ fun RedesignedHomeScreen(
 ) {
     val ext = SukkariTheme.extended
     val now = remember(readings, meals, medLogs, appointments) { System.currentTimeMillis() }
-    val latest = remember(readings) { readings.filterNot { it.isDeleted }.maxByOrNull { it.measuredAtMillis } }
+    val sensorReadings = remember(readings) { Libre3ReadingSelection.sensorOnly(readings) }
+    val latest = remember(sensorReadings) { sensorReadings.lastOrNull() }
     val todayStart = remember(now, settings.travelTimeZoneId) {
         DateTimeHelper.startOfDayMillis(now, settings.travelTimeZoneId)
     }
-    val readings24h = remember(readings, now) {
-        readings.filter { !it.isDeleted && it.measuredAtMillis >= now - 24L * 60L * 60L * 1000L }
+    val readings24h = remember(sensorReadings, now) {
+        sensorReadings.filter { it.measuredAtMillis in (now - 24L * 60L * 60L * 1000L)..now }
     }
     val stats24h = remember(readings24h, settings) {
         GlucoseAnalyticsEngine.computeStats(readings24h, settings)
@@ -272,31 +275,32 @@ fun RedesignedHomeScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("نظرة عامة", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(
-                                "بياناتك المسجلة بوضوح، دون تخمين",
+                                "ملخص قراءات حساس FreeStyle Libre 3",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (activeSensor != null) {
-                            Surface(
-                                color = ext.mintCard,
-                                shape = RoundedCornerShape(50),
-                                border = BorderStroke(1.dp, ext.brandGreen.copy(alpha = 0.20f)),
+                        Surface(
+                            modifier = Modifier.clip(RoundedCornerShape(50)).clickable {
+                                onOpenSubScreen(SubScreen.DEVICES)
+                            },
+                            color = ext.mintCard,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, ext.brandGreen.copy(alpha = 0.20f)),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                ) {
-                                    Icon(Icons.Outlined.Sensors, null, tint = ext.brandGreen, modifier = Modifier.size(14.dp))
-                                    Text("حساس مضاف", style = MaterialTheme.typography.labelSmall, color = ext.brandGreen)
-                                }
+                                Icon(Icons.Outlined.Sensors, null, tint = ext.brandGreen, modifier = Modifier.size(14.dp))
+                                Text(sensorState.labelAr, style = MaterialTheme.typography.labelSmall, color = ext.brandGreen)
                             }
                         }
                     }
                     LibreStyleGlucoseCard(
                         latest = latest,
-                        allReadings = readings,
+                        allReadings = sensorReadings,
                         settings = settings,
                         onClick = { onOpenMonitorTab(0) },
                         modifier = Modifier.fillMaxWidth().testTag("home_glucose_card"),
@@ -311,8 +315,8 @@ fun RedesignedHomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Button(
-                        onClick = onAddReading,
-                        modifier = Modifier.weight(1.25f).heightIn(min = 54.dp).testTag("hero_add_reading_button"),
+                        onClick = { onOpenSubScreen(SubScreen.DEVICES) },
+                        modifier = Modifier.weight(1.25f).heightIn(min = 54.dp).testTag("home_manage_sensor_button"),
                         shape = RoundedCornerShape(17.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ext.heroStart,
@@ -320,9 +324,9 @@ fun RedesignedHomeScreen(
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                     ) {
-                        Icon(Icons.Rounded.Add, null, modifier = Modifier.size(19.dp))
+                        Icon(Icons.Outlined.Sensors, null, modifier = Modifier.size(19.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("تسجيل قراءة", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text("إدارة الحساس", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                     Surface(
                         modifier = Modifier.weight(0.9f).heightIn(min = 54.dp)
@@ -355,6 +359,12 @@ fun RedesignedHomeScreen(
                             Icon(Icons.Rounded.Mic, contentDescription = "إدخال صوتي", tint = ext.apricotText)
                         }
                     }
+                }
+                TextButton(
+                    onClick = onAddReading,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).testTag("hero_add_reading_button"),
+                ) {
+                    Text("إضافة قراءة يدوية (اختياري)", style = MaterialTheme.typography.labelMedium)
                 }
             }
 
@@ -471,7 +481,7 @@ fun RedesignedHomeScreen(
                             }
                         }
                         SukkariGlucoseChart(
-                            readings = readings,
+                            readings = sensorReadings,
                             meals = meals,
                             medLogs = medLogs,
                             activities = activities,
