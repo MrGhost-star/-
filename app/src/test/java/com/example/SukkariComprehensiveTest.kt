@@ -202,7 +202,7 @@ class SukkariComprehensiveTest {
                 valueMgDl = 120.0,
                 originalValue = 120.0,
                 originalUnitCode = "mg/dL",
-                source = GlucoseSource.MANUAL.name,
+                source = GlucoseSource.SENSOR_DIRECT.name,
                 period = ReadingPeriod.BEFORE_BREAKFAST.name,
                 measuredAtMillis = now,
                 receivedAtMillis = now,
@@ -210,8 +210,8 @@ class SukkariComprehensiveTest {
         )
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("schedule_main_list")
-            .performScrollToNode(androidx.compose.ui.test.hasText("1 من 7 قياسات مكتملة"))
-        composeRule.onNodeWithText("1 من 7 قياسات مكتملة").assertExists()
+            .performScrollToNode(androidx.compose.ui.test.hasText("1 من 7 فترات فيها بيانات حساس"))
+        composeRule.onNodeWithText("1 من 7 فترات فيها بيانات حساس").assertExists()
     }
 
     // Test 2: Historical past-day recording tags reading as historical and preserves past date
@@ -257,9 +257,10 @@ class SukkariComprehensiveTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("schedule_main_list")
-            .performScrollToNode(hasTestTag("schedule_slot_BEFORE_BREAKFAST"))
-        composeRule.onNodeWithTag("schedule_slot_BEFORE_BREAKFAST").performClick()
+        // Manual entry is an explicit secondary path for a Libre 3 user.
+        composeRule.onNodeWithTag("schedule_add_reading_btn").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("sheet_slot_BEFORE_BREAKFAST").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("schedule_value_input").performTextInput("114")
         composeRule.onNodeWithTag("schedule_confirm_save").performClick()
