@@ -1,0 +1,6 @@
+{
+  "name": "سُكّري",
+  "description": "منظومة عربية متكاملة لإدارة السكري ومراقبة الحساس بتخزين محلي خاص ومساعد معرفي موثوق.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
