@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import com.example.data.model.AppTab
 import com.example.data.prefs.PreferencesManager
 import kotlinx.coroutines.runBlocking
@@ -43,6 +44,8 @@ class SukkariNavigationTest {
             composeRule.onNodeWithTag("nav_${tab.name.lowercase()}").assertIsDisplayed()
         }
         composeRule.onNodeWithTag("redesigned_home_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_manage_sensor_button").assertExists()
+        composeRule.onNodeWithTag("hero_add_reading_button").assertExists()
 
         // Libre 3 monitoring and the measurements schedule are direct tabs.
         composeRule.onNodeWithTag("nav_monitor").performClick()
@@ -59,6 +62,13 @@ class SukkariNavigationTest {
 
         // Food logging has its own tab.
         composeRule.onNodeWithTag("nav_log").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("nutrition_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("nutrition_food_search").performTextInput("كبسة")
+        composeRule.onNodeWithText("كبسة دجاج").assertExists().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("تسجيل وجبة").assertIsDisplayed()
+        composeRule.onNodeWithText("إلغاء").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("add_meal_manual_button").assertIsDisplayed()
 
