@@ -360,11 +360,16 @@ fun RedesignedHomeScreen(
                         }
                     }
                 }
-                TextButton(
-                    onClick = onAddReading,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).testTag("hero_add_reading_button"),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
                 ) {
-                    Text("إضافة قراءة يدوية (اختياري)", style = MaterialTheme.typography.labelMedium)
+                    TextButton(
+                        onClick = onAddReading,
+                        modifier = Modifier.testTag("hero_add_reading_button"),
+                    ) {
+                        Text("إضافة قراءة يدوية (اختياري)", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
 
