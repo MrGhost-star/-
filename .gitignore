@@ -1,0 +1,26 @@
+# Gradle / Android
+.gradle/
+build/
+**/build/
+local.properties
+.externalNativeBuild/
+.cxx/
+captures/
+*.iml
+.idea/
+.DS_Store
+
+# Secrets and signing material
+.env
+.env.*
+!.env.example
+google-services.json
+*.jks
+*.keystore
+keystore.properties
+release-signing/
+
+# Generated packages
+*.apk
+*.aab
+*.ap_
