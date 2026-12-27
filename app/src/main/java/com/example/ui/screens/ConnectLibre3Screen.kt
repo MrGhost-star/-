@@ -250,7 +250,7 @@ fun ConnectLibre3Screen(
                             Text("حقيقة تقنية مهمة لـ ${compat.deviceModelLabel}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         }
                         Text(
-                            text = "المسار 1 (اتصال مشفّر مباشر بدون أي جسر): لا توفّر Abbott واجهة SDK عامة لفك تشفير اتصال Libre 3، ولا نقوم بعكس هندسة بروتوكولات مشفّرة أو توليد قراءات وهمية.",
+                            text = "المسار 1 (اتصال مشفّر مباشر بدون أي جسر): بدأنا تهيئة دمج محرك Android مفتوح المصدر مرخّص GPL-3.0-or-later من Juggluco. محرك الاتصال لم يُنقل إلى سُكّري بعد، ولذلك لا يوجد استقبال مباشر للقراءات في هذا الإصدار.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Text(
