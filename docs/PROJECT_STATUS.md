@@ -52,3 +52,22 @@ Last updated: 27 December 2026.
 - Assistant: local rules and curated content, not an on-device generative model.
 
 Do not use this app as a replacement for Abbott or another approved glucose-monitoring method.
+
+
+## Libre 3 direct engine integration — staged work
+
+### العربية
+- اعتماد GPL-3.0-or-later للمستودع وحفظ نص الترخيص وإشعار حقوق Juggluco.
+- تثبيت مصدر المراجعة على Juggluco commit `81f59687334771a44a6e348994f95f0065a671b5` (12.0.4).
+- المحرك لم يُنقل بعد إلى وحدة Sukkari؛ وحدة Juggluco الحالية تطبيق كامل وليست مكتبة جاهزة. يلزم فصل كود GATT وJNI والتشفير وإدارة حالة الحساس أولًا.
+- لم تُضمّن مكتبات ثنائية مجهولة المصدر أو مفاتيح. لا تزال قراءات BLE المباشرة غير متاحة في هذا الإصدار.
+- يستمر الجسر المحلي الاختياري ولا يُوقف اتصال Abbott تلقائيًا.
+- التفاصيل والخطوات: `docs/LIBRE3_DIRECT_INTEGRATION.md`.
+
+### English
+- Adopted GPL-3.0-or-later for the repository and preserved the license and Juggluco attribution.
+- Pinned the reviewed upstream source to Juggluco commit `81f59687334771a44a6e348994f95f0065a671b5` (12.0.4).
+- The engine has not yet been ported into Sukkari; upstream's current Common module is a full Android app, not a drop-in library. GATT, JNI/crypto, and sensor lifecycle code must be isolated first.
+- No unverified binary libraries or keys have been bundled. Direct BLE glucose readings are still unavailable in this build.
+- The optional local bridge remains enabled as a fallback; Sukkari does not automatically take over or stop Abbott.
+- See `docs/LIBRE3_DIRECT_INTEGRATION.md` for the extraction and test plan.
