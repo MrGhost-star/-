@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -182,9 +183,53 @@ interface SukkariDao {
     @Query("DELETE FROM assistant_messages")
     suspend fun clearAssistantMessages()
 
+    // Complete encrypted backup snapshot readers.
+    @Query("SELECT * FROM reading_audit_logs ORDER BY timestampMillis ASC")
+    suspend fun getAllAuditLogsOnce(): List<ReadingAuditEntity>
+
+    @Query("SELECT * FROM sensor_devices ORDER BY startedAtMillis ASC")
+    suspend fun getAllSensorsOnce(): List<SensorDeviceEntity>
+
+    @Query("SELECT * FROM alert_records ORDER BY timestampMillis ASC")
+    suspend fun getAllAlertsOnce(): List<AlertRecordEntity>
+
+    @Query("SELECT * FROM emergency_incidents ORDER BY timestampMillis ASC")
+    suspend fun getAllIncidentsOnce(): List<EmergencyIncidentEntity>
+
+    @Query("SELECT * FROM emergency_profile WHERE id = 1")
+    suspend fun getEmergencyProfileOnce(): EmergencyProfileEntity?
+
+    @Query("SELECT * FROM assistant_messages ORDER BY timestampMillis ASC")
+    suspend fun getAllAssistantMessagesOnce(): List<AssistantMessageEntity>
+
+    @Query("SELECT * FROM sync_logs ORDER BY timestampMillis ASC")
+    suspend fun getAllSyncLogsOnce(): List<SyncLogEntity>
+
     // Bulk Clear (for verified backup restore)
     @Query("DELETE FROM glucose_readings")
     suspend fun clearReadings()
+
+    @Query("DELETE FROM reading_audit_logs")
+    suspend fun clearAuditLogs()
+
+    @Query("DELETE FROM sensor_devices")
+    suspend fun clearSensors()
+
+    @Query("DELETE FROM alert_records")
+    suspend fun clearAlerts()
+
+    @Query("DELETE FROM emergency_incidents")
+    suspend fun clearIncidents()
+
+    @Query("DELETE FROM emergency_profile")
+    suspend fun clearEmergencyProfile()
+
+    @Query("DELETE FROM assistant_messages")
+    suspend fun clearAssistantMessagesForRestore()
+
+    @Query("DELETE FROM sync_logs")
+    suspend fun clearSyncLogs()
+
 
     @Query("DELETE FROM meals")
     suspend fun clearMeals()
@@ -264,5 +309,69 @@ interface SukkariDao {
 
     @Insert
     suspend fun insertSyncLog(log: SyncLogEntity): Long
+
+    /**
+     * Replaces every persisted Room table inside a single database transaction.
+     * Any failure rolls back the clears and inserts, preserving the previous user data.
+     */
+    @Transaction
+    suspend fun replaceBackupSnapshot(
+        readings: List<GlucoseReadingEntity>,
+        auditLogs: List<ReadingAuditEntity>,
+        meals: List<MealEntity>,
+        medications: List<MedicationEntity>,
+        medLogs: List<MedicationLogEntity>,
+        activities: List<ActivityLogEntity>,
+        symptoms: List<SymptomLogEntity>,
+        sensors: List<SensorDeviceEntity>,
+        alerts: List<AlertRecordEntity>,
+        labs: List<LabResultEntity>,
+        appointments: List<AppointmentEntity>,
+        incidents: List<EmergencyIncidentEntity>,
+        emergencyProfile: EmergencyProfileEntity?,
+        assistantMessages: List<AssistantMessageEntity>,
+        notes: List<NoteEntity>,
+        sleepLogs: List<SleepLogEntity>,
+        reminders: List<ReminderEntity>,
+        syncLogs: List<SyncLogEntity>,
+    ) {
+        clearReadings()
+        clearAuditLogs()
+        clearMeals()
+        clearMedications()
+        clearMedicationLogs()
+        clearActivities()
+        clearSymptoms()
+        clearSensors()
+        clearAlerts()
+        clearLabs()
+        clearAppointments()
+        clearIncidents()
+        clearEmergencyProfile()
+        clearAssistantMessagesForRestore()
+        clearNotes()
+        clearSleepLogs()
+        clearReminders()
+        clearSyncLogs()
+
+        readings.forEach { insertReading(it) }
+        auditLogs.forEach { insertAuditLog(it) }
+        meals.forEach { insertMeal(it) }
+        medications.forEach { insertMedication(it) }
+        medLogs.forEach { insertMedicationLog(it) }
+        activities.forEach { insertActivity(it) }
+        symptoms.forEach { insertSymptom(it) }
+        sensors.forEach { insertSensor(it) }
+        alerts.forEach { insertAlert(it) }
+        labs.forEach { insertLab(it) }
+        appointments.forEach { insertAppointment(it) }
+        incidents.forEach { insertIncident(it) }
+        emergencyProfile?.let { saveEmergencyProfile(it) }
+        assistantMessages.forEach { insertAssistantMessage(it) }
+        notes.forEach { insertNote(it) }
+        sleepLogs.forEach { insertSleepLog(it) }
+        reminders.forEach { insertReminder(it) }
+        syncLogs.forEach { insertSyncLog(it) }
+    }
 }
 
