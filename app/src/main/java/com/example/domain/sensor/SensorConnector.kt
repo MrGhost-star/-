@@ -66,8 +66,8 @@ class Libre3OfficialConnector(
     override val connectionState: StateFlow<SensorConnectionState> = _state.asStateFlow()
 
     override val statusExplanationAr: String
-        get() = "يتطلب الاتصال المباشر المشفّر بحساس ${supportedType.displayName} واجهة SDK رسمية من شركة Abbott (غير متاحة للعامة). " +
-            "لذلك يوفّر سُكّري المسار الموثّق (Path 2) عبر جسر Juggluco المحلي على نفس الهاتف (بث محلي أو خادم 127.0.0.1:17580) دون الحاجة لتطبيق Abbott الرسمي."
+        get() = "محرك الاتصال المباشر بحساس ${supportedType.displayName} قيد الفصل والدمج داخل سُكّري؛ لم يبدأ استقبال القراءات المستقل عبر Bluetooth بعد. " +
+            "المسار المتاح حاليًا هو جسر Juggluco المحلي على الهاتف (بث محلي أو خادم 127.0.0.1:17580)، إلى أن يكتمل المحرك ويُختبر على حساس فعلي."
 
     override fun isOfficialProtocolAvailable(): Boolean = false
 }
