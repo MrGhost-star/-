@@ -4,7 +4,7 @@
 آخر تحديث: 27 ديسمبر 2026.
 
 ### الموجود
-- تطبيق Android مبني بـ Kotlin وJetpack Compose.
+- تطبيق Android مبني بـ Kotlin وJetpack Compose. بدأت إعادة تصميم الواجهة بلوحة رئيسية عربية RTL جديدة وتنقّل سفلي محدّث، مع إعادة استخدام مكوّنات القراءة والرسم البياني والبيانات الحالية.
 - سجلات للقراءات والوجبات والأدوية والنشاط والنوم والأعراض والتحاليل والمواعيد.
 - جدول قياس يومي بقالب موحد من سبع خانات، ومتوسط يحسب تلقائيًا من الخانات المعبأة فقط، ورسوم بيانية. السجل محلي لكل تثبيت ولا تُضمّن بيانات المستخدم في المستودع العام.
 - تنبيهات وتذكيرات محلية، وتقارير PDF/CSV ونسخ احتياطي مشفر.
@@ -28,7 +28,7 @@
 Last updated: 27 December 2026.
 
 ### Present
-- Android application built with Kotlin and Jetpack Compose.
+- Android application built with Kotlin and Jetpack Compose. The Arabic RTL home dashboard and bottom navigation have started a visual refresh while reusing the existing glucose and data components.
 - Local glucose, meal, medication, activity, sleep, symptom, lab, and appointment records.
 - Shared seven-slot daily measurement template with a calculated average based only on populated slots; personal readings remain local to each app installation.
 - Local alerts/reminders, PDF/CSV reports, and password-encrypted backups covering all 18 Room tables and record IDs.
