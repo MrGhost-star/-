@@ -93,6 +93,7 @@ import com.example.data.model.TrendDirection
 import com.example.data.prefs.UserSettings
 import com.example.domain.analytics.GlucoseAnalyticsEngine
 import com.example.domain.sensor.SensorConnectionState
+import com.example.domain.sensor.Libre3ReadingSelection
 import com.example.ui.components.AddOrEditReadingDialog
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.LibreStyleGlucoseCard
@@ -273,9 +274,7 @@ private fun MonitorChartTab(
 ) {
     val ext = SukkariTheme.extended
     val sensorReadings = remember(readings) {
-        readings.filter {
-            !it.isDeleted && it.source == GlucoseSource.SENSOR_DIRECT.name
-        }.sortedBy { it.measuredAtMillis }
+        Libre3ReadingSelection.sensorOnly(readings)
     }
     val windowReadings = remember(sensorReadings, chartWindow) {
         val cutoff = System.currentTimeMillis() - chartWindow.millis
