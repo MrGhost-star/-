@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.WaterDrop
@@ -122,6 +123,8 @@ fun RedesignedHomeScreen(
     onOpenMonitorTab: (Int) -> Unit,
     onOpenAssistantTab: (Int) -> Unit,
     onOpenScheduleTab: () -> Unit = {},
+    onOpenMedicationsTab: () -> Unit,
+    onOpenMoreHub: () -> Unit,
     onOpenSubScreen: (SubScreen) -> Unit,
     onToggleHomeCard: (String) -> Unit,
 ) {
@@ -386,7 +389,7 @@ fun RedesignedHomeScreen(
                             tint = ext.brandGreen,
                             container = ext.sageCard,
                             modifier = Modifier.weight(1f),
-                            onClick = { onOpenLogTab(1) },
+                            onClick = onOpenMedicationsTab,
                         )
                         RedesignActionTile(
                             title = "التقارير",
@@ -596,6 +599,39 @@ fun RedesignedHomeScreen(
                                 onClick = { onOpenSubScreen(SubScreen.DEVICES) },
                             )
                         }
+                    }
+                }
+            }
+
+            item(key = "redesign_more_hub") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable(onClick = onOpenMoreHub)
+                        .testTag("home_more_hub_button"),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, ext.cardBorder.copy(alpha = 0.70f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(ext.sageCard),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Rounded.GridView, null, tint = ext.brandGreen)
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("بقية الخدمات", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text("الإعدادات والخصوصية، المواعيد، التحاليل، المساعدة والنسخ الاحتياطي",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text("فتح", color = ext.brandGreen, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
