@@ -113,7 +113,7 @@ class SukkariComprehensiveTest {
         // Scroll to and tap "+ تسجيل قراءة السكر"
         composeRule.onNodeWithTag("schedule_main_list")
             .performScrollToNode(hasTestTag("schedule_add_reading_btn"))
-        composeRule.onNodeWithTag("schedule_add_reading_btn").performClick()
+        composeRule.onNodeWithTag("schedule_add_reading_btn").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         // Verify all 7 slots + extra reading option are rendered inside the bottom sheet
