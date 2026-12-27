@@ -12,6 +12,7 @@
 - تقييد مستقبل البث للتحقق من هوية المرسل على Android 14+.
 - ترقية النسخ الاحتياطية إلى V2 لتغطية جداول Room كافة واستعادة ذرية.
 - إضافة CI ينتج APK تجريبيًا وملفات مصدر ZIP وTAR.GZ.
+- فصل تنبيه انخفاض مخزون الدواء عن تنبيهات انتهاء الحساس.
 
 ### English
 - Restructured the Android project into a standard Gradle `app/` module.
@@ -23,5 +24,6 @@
 - Hardened exported broadcast sender validation on Android 14+.
 - Upgraded encrypted backups to V2 with every Room table and atomic restore.
 - Added CI for a debug APK and ZIP/TAR.GZ source archives.
+- Added a dedicated low-medication-stock alert type instead of misusing the sensor-expiry type.
 
 > ملاحظة / Note: اتصال Libre 3 المباشر غير منفذ بعد، وقاعدة Room غير مشفرة في هذه الدفعة. لا تستخدم APK الاختبار بدل جهاز أو تطبيق مراقبة معتمد.

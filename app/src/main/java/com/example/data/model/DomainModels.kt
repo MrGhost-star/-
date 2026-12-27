@@ -95,6 +95,7 @@ enum class AlertRuleType(val labelAr: String, val isMedicalCritical: Boolean) {
     DATA_STALE("توقف استقبال القراءات", false),
     SENSOR_ERROR("مشكلة في الحساس", true),
     SENSOR_EXPIRING("قرب انتهاء الحساس", false),
+    LOW_STOCK("انخفاض مخزون الدواء", false),
 }
 
 enum class AlertSeverity(val labelAr: String) {

@@ -430,7 +430,7 @@ class SukkariViewModel(application: Application) : AndroidViewModel(application)
             if (action == "TAKEN" && med.stockCount > 0 && med.stockCount - 1 <= med.lowStockThreshold) {
                 repo.addCustomAlert(
                     AlertRecordEntity(
-                        ruleType = AlertRuleType.SENSOR_EXPIRING.name,
+                        ruleType = AlertRuleType.LOW_STOCK.name,
                         severity = AlertSeverity.INFO.name,
                         title = "قرب نفاد الدواء: ${med.name}",
                         message = "المتبقي في المخزون حوالي ${(med.stockCount - 1).coerceAtLeast(0)} وحدة.",

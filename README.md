@@ -11,14 +11,20 @@
 **Sukkari (سُكّري)** تطبيق أندرويد لإدارة سجلات السكري محليًا: قراءات الجلوكوز والوجبات والأدوية والنشاط والأعراض والتحاليل والتنبيهات والتقارير. المشروع قيد التطوير والاختبار، ولا يعني وجود شاشة أن الميزة اجتازت التحقق الميداني أو السريري.
 
 ## الميزات الموجودة في قاعدة المشروع
-- لوحة رئيسية وسجل قراءات يدوية مع وقت ومصدر القراءة.
-- مراقبة ورسوم بيانية وجدول يومي بسبع خانات وتقويم وسجلات تاريخية.
-- التغذية والوجبات والأطعمة السعودية، والأدوية والالتزام والتذكيرات.
-- النشاط والنوم والأعراض والتحاليل والمواعيد.
-- قواعد تنبيه محلية وملف طوارئ ومكتبة صحية ومساعد محلي قائم على قواعد ومحتوى.
-- تحليلات TIR زمنية من بيانات الحساس المباشرة فقط؛ لا تُحتسب القراءات اليدوية أو ملفات CSV المستوردة غير الموثقة كقراءات CGM.
-- تقارير PDF وCSV ونسخ احتياطي مشفر بكلمة مرور يشمل جداول Room ومعرّفات السجلات.
-- واجهة عربية RTL ووضع فاتح وداكن.
+
+- **الرئيسية:** ملخص اليوم، آخر قراءة متاحة، مؤشرات السكر، التنبيهات، المواعيد والاختصارات.
+- **الجلوكوز والمراقبة:** سجل القراءات مع المصدر والوقت، رسوم بيانية، تاريخ القراءات، وحالة البيانات المتاحة.
+- **جدول القياسات:** سبع خانات يومية قابلة للتعديل، مع التقويم وحفظ السجلات السابقة.
+- **التغذية:** تسجيل الوجبات والأطعمة السعودية، والكربوهيدرات والسعرات والعناصر الغذائية والملاحظات.
+- **الأدوية:** ملف الدواء والجرعة الموصوفة التي يدخلها المستخدم، مواعيد التذكير، وسجلات TAKEN/MISSED ومتابعة المخزون.
+- **النشاط والنوم والأعراض:** توثيق النشاط ومدته، النوم، الأعراض، وربط الأحداث زمنيًا بالسجلات.
+- **التحاليل والمواعيد:** حفظ نتائج التحاليل الطبية ومواعيد المتابعة وملاحظات الطبيب.
+- **السلامة والطوارئ:** ملف الطوارئ، جهات الاتصال، والخطة التي يدخلها المستخدم أو الطبيب، وسجل الحوادث.
+- **التنبيهات والتذكيرات:** تنبيهات محلية وقنوات إشعار منفصلة وتذكيرات قابلة للجدولة.
+- **المكتبة والمساعد:** محتوى صحي محلي ومساعد قائم على القواعد والمحتوى؛ ليس نموذجًا توليديًا محليًا ولا يشخّص أو يغيّر جرعات العلاج.
+- **التحليلات:** المتوسط والتقلبات وبعض المؤشرات الإحصائية؛ TIR يُحسب زمنيًا من بيانات الحساس المباشرة فقط، مع استبعاد الفجوات التي تتجاوز 15 دقيقة. القراءات اليدوية وملفات CSV المستوردة غير الموثقة لا تُعامل كبيانات CGM.
+- **التقارير والنسخ الاحتياطي:** تصدير PDF وCSV، ونسخة احتياطية مشفرة بكلمة مرور تشمل جداول Room الثمانية عشر ومعرّفاتها وتُستعاد داخل معاملة واحدة.
+- **الواجهة:** تصميم عربي RTL، وخيارات المظهر الفاتح والداكن.
 
 ## حالة Libre 3 وLibre 3 Plus
 - **الاتصال المباشر المستقل عبر Bluetooth غير منفذ.** فاحص BLE يبحث عن الأجهزة القريبة فقط ولا يقرأ بيانات المستشعر.
@@ -30,7 +36,7 @@
 - لا توجد مزامنة سحابية أو مشاركة عائلية سحابية في النسخة الحالية.
 - ملفات النسخ الاحتياطي V2 مشفرة بكلمة مرور، وتشمل جداول Room الثمانية عشر ومعرّفات السجلات، وتُستعاد داخل معاملة واحدة؛ إعدادات DataStore لا تدخل فيها بعد.
 - رمز PIN الجديد يُخزّن كهاش PBKDF2 مع ملح عشوائي؛ لكنه ليس بديلًا عن تشفير قاعدة البيانات.
-- البيانات محلية ضمن مساحة التطبيق الخاصة في Android. **تشفير قاعدة Room نفسها قيد الاستكمال والتحقق**؛ لا تصف النسخة الحالية بأنها مشفرة بالكامل.
+- البيانات محلية ضمن مساحة التطبيق الخاصة في Android. **تشفير قاعدة Room نفسها غير منفذ بعد**؛ لذلك لا تصف النسخة الحالية بأنها مشفرة بالكامل.
 - لا تضع مفاتيح API أو كلمات مرور أو ملفات توقيع Android في Git، ولا ترفع تقارير طبية أو نسخًا احتياطية إلى مستودعات عامة.
 
 ## التنزيل
@@ -71,7 +77,7 @@ macOS / Linux:
 اختبارات الوحدة وRobolectric لا تثبت اتصال حساس Libre 3 الحقيقي أو استمرار العمل بالخلفية على كل هاتف. يلزم اختبار الربط والتنبيهات وقفل الشاشة وإعادة التشغيل واستهلاك البطارية على جهاز فعلي. راجع docs/PROJECT_STATUS.md وdocs/SECURITY.md.
 
 ## المساهمة وتحديث التوثيق
-راجع [دليل المساهمة](CONTRIBUTING.md). كل تغيير وظيفي يجب أن يحدّث هذا الملف بالعربية أولًا ثم الإنجليزية، مع تحديث سجل التغييرات وحالة المشروع؛ وتُحدّث وثيقة الأمان عند تغيير البيانات أو الصلاحيات أو التشفير.
+راجع [دليل المساهمة](CONTRIBUTING.md) و[سجل التغييرات](CHANGELOG.md). كل تغيير وظيفي يحدّث هذا README بالعربية أولًا ثم الإنجليزية، مع تحديث حالة المشروع؛ وتُحدّث وثيقة الأمان عند تغيّر البيانات أو الصلاحيات أو التشفير.
 
 ## الترخيص
 لم يُحدَّد ترخيص مفتوح المصدر بعد. النشر العام لا يمنح تلقائيًا إذن إعادة الاستخدام أو إعادة التوزيع. أضف ملف LICENSE بعد اختيار الترخيص.
@@ -84,14 +90,20 @@ macOS / Linux:
 **Sukkari** is an Arabic-first Android application for local diabetes records: glucose readings, meals, medication, activity, symptoms, laboratory results, alerts, and reports. It is under development; a screen or code module is not proof of real-device or clinical validation.
 
 ## Codebase features
-- Home dashboard and manual glucose logging with timestamps and source labels.
-- Monitoring charts and a seven-slot schedule with calendar and historical records.
-- Meal and Saudi-food logging, medication adherence, and reminders.
-- Activity, sleep, symptom, lab, and appointment records.
-- Local alert rules, emergency profile, health library, and a local rule/content-based assistant.
-- Time-weighted TIR from direct sensor data only; manual readings and unverified CSV imports are not treated as CGM.
-- PDF/CSV export and password-encrypted backup covering Room tables and record IDs.
-- Arabic RTL interface with light and dark themes.
+
+- **Home:** daily overview, latest available reading, glucose indicators, alerts, appointments, and shortcuts.
+- **Glucose monitoring:** timestamped readings with source labels, charts, history, and available data status.
+- **Daily schedule:** seven configurable measurement slots, a calendar, and historical entries.
+- **Nutrition:** meal and Saudi-food logging, carbohydrates, calories, nutrients, and notes.
+- **Medication:** user-entered prescribed medication details, reminders, TAKEN/MISSED logs, and stock tracking.
+- **Activity, sleep, and symptoms:** duration-based activity records, sleep logs, symptom records, and timeline context.
+- **Labs and appointments:** laboratory results, follow-up appointments, and clinician notes.
+- **Safety and emergency:** emergency profile, contacts, user/clinician-entered plans, and incident history.
+- **Alerts and reminders:** local alerts, separate notification channels, and scheduled reminders.
+- **Health library and assistant:** local reference content and a rule/content-based assistant; it is not an on-device generative model, does not diagnose, and does not change medication doses.
+- **Analytics:** averages, variability, and selected statistical indicators. TIR is time-weighted from direct sensor readings only and excludes gaps longer than 15 minutes. Manual readings and unverified CSV imports are not treated as CGM data.
+- **Reports and backup:** PDF/CSV export and a password-encrypted backup covering all 18 Room tables and record IDs, restored in one database transaction.
+- **Interface:** Arabic RTL layout with light and dark appearance options.
 
 ## Libre 3 / Libre 3 Plus status
 - **Direct standalone Bluetooth sensor connectivity is not implemented.** BLE performs discovery only; it does not read sensor glucose data.
@@ -103,7 +115,7 @@ macOS / Linux:
 - Cloud sync and cloud family sharing are not implemented.
 - V2 backups are password-encrypted, include all 18 Room tables and record IDs, and restore atomically; DataStore preferences are not included yet.
 - New PIN hashes use PBKDF2 with a random salt; a PIN is not a substitute for database encryption.
-- Records are stored in Android private app storage. **Room database encryption is still pending**; do not describe this build as fully encrypted at rest.
+- Records are stored in Android private app storage. **Room database encryption is not implemented yet**; do not describe this build as fully encrypted at rest.
 - Never commit API keys, passwords, signing keys, medical reports, or backup files.
 
 ## Downloads
@@ -137,7 +149,7 @@ Source and resources live under app/src/main; JVM tests are in app/src/test and 
 Unit and Robolectric tests do not prove real Libre 3 connectivity, background delivery on every device, or clinical reliability. Real-device validation is required for sensor integration, alerts, screen-off operation, reboot recovery, and battery use. See docs/PROJECT_STATUS.md and docs/SECURITY.md.
 
 ## Contributing and documentation updates
-See [CONTRIBUTING.md](CONTRIBUTING.md). Every user-visible feature or behavior change must update this README in Arabic first and then English, plus the changelog and project status. Update the security guide whenever data handling, permissions, or encryption changes.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Every user-visible feature or behavior change must update this README in Arabic first and then English, plus project status. Update the security guide whenever data handling, permissions, or encryption changes.
 
 ## License
 No open-source license has been selected yet. Public visibility alone does not grant permission to reuse or redistribute the code. Add a LICENSE file after choosing the intended license.
