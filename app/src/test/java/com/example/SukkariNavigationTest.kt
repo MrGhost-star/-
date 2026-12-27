@@ -1,6 +1,7 @@
 package com.example
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -71,6 +72,8 @@ class SukkariNavigationTest {
         composeRule.onNodeWithTag("home_more_hub_button").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("بقية الخدمات").assertExists()
+        composeRule.onNodeWithTag("more_hub_list")
+            .performScrollToNode(hasText("الإعدادات والخصوصية والنسخ المشفر", substring = true))
         composeRule.onNodeWithText("الإعدادات والخصوصية والنسخ المشفر", substring = true).assertExists()
 
     }
