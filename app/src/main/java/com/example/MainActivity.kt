@@ -73,7 +73,7 @@ import com.example.ui.screens.ConnectLibre3Screen
 import com.example.ui.screens.DevicesCenterScreen
 import com.example.ui.screens.GlucoseScheduleScreen
 import com.example.ui.screens.HelpAboutScreen
-import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.RedesignedHomeScreen
 import com.example.ui.screens.LabsScreen
 import com.example.ui.screens.LogScreen
 import com.example.ui.screens.MonitorScreen
@@ -463,7 +463,7 @@ private fun SukkariAppRoot(vm: SukkariViewModel) {
                     label = "tab_transition",
                 ) { activeTab ->
                 when (activeTab) {
-                        AppTab.HOME -> HomeScreen(
+                        AppTab.HOME -> RedesignedHomeScreen(
                             settings = settings,
                             readings = readings,
                             meals = meals,
