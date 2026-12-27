@@ -15,12 +15,14 @@ import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material3.HorizontalDivider
@@ -77,6 +79,7 @@ import com.example.ui.screens.RedesignedHomeScreen
 import com.example.ui.screens.LabsScreen
 import com.example.ui.screens.LogScreen
 import com.example.ui.screens.MonitorScreen
+import com.example.ui.screens.MedicationsTabContent
 import com.example.ui.screens.MoreHubScreen
 import com.example.ui.screens.RemindersScreen
 import androidx.activity.compose.BackHandler
@@ -195,13 +198,14 @@ private fun SukkariAppRoot(vm: SukkariViewModel) {
                         containerColor = androidx.compose.ui.graphics.Color.Transparent,
                         tonalElevation = 0.dp,
                     ) {
-                        AppTab.entries.forEach { tab ->
+                        AppTab.entries.filter { it != AppTab.MORE }.forEach { tab ->
                             val selected = currentTab == tab
                             val icon = when (tab) {
                                 AppTab.HOME -> if (selected) Icons.Rounded.Home else Icons.Outlined.Home
                                 AppTab.MONITOR -> if (selected) Icons.Rounded.ShowChart else Icons.Outlined.ShowChart
                                 AppTab.SCHEDULE -> if (selected) Icons.Rounded.CalendarMonth else Icons.Outlined.CalendarMonth
                                 AppTab.LOG -> if (selected) Icons.Rounded.Restaurant else Icons.Outlined.Restaurant
+                                AppTab.MEDICATIONS -> if (selected) Icons.Rounded.Medication else Icons.Outlined.Medication
                                 AppTab.MORE -> if (selected) Icons.Rounded.GridView else Icons.Outlined.GridView
                             }
                             NavigationBarItem(
@@ -503,6 +507,7 @@ private fun SukkariAppRoot(vm: SukkariViewModel) {
                             onOpenMonitorTab = { vm.openMonitorTab(it) },
                             onOpenAssistantTab = { vm.openAssistantTab(it) },
                             onOpenScheduleTab = { vm.openScheduleTab() },
+                            onOpenMoreHub = { vm.selectTab(AppTab.MORE) },
                             onOpenSubScreen = { vm.openSubScreen(it) },
                             onToggleHomeCard = { vm.toggleHomeCard(it) },
                         )
@@ -594,6 +599,14 @@ private fun SukkariAppRoot(vm: SukkariViewModel) {
                             onDeleteSymptom = { vm.deleteSymptom(it) },
                             onSaveSleep = { b, w, d, q, no -> vm.saveSleepLog(b, w, d, q, no) },
                             onDeleteSleep = { vm.deleteSleepLog(it) },
+                        )
+                        AppTab.MEDICATIONS -> MedicationsTabContent(
+                            settings = settings,
+                            medications = medications,
+                            medLogs = medLogs,
+                            onSaveMedication = { vm.saveMedication(it) },
+                            onLogMedication = { medication, action -> vm.logMedication(medication, action) },
+                            onDeleteMedication = { vm.deleteMedication(it) },
                         )
                         AppTab.MORE -> MoreHubScreen(
                             unreadAlertsCount = alerts.count { !it.isRead },
