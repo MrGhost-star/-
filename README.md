@@ -48,6 +48,10 @@
 
 قد لا تتوفر الملفات حتى ينجح أول إصدار آلي. APK الاختبار موقّع بمفتاح Debug وليس نسخة إنتاج للمتاجر. إصدار الإنتاج يحتاج مفتاح توقيع خاصًا خارج GitHub.
 
+أرشيف المصدر للفرع الجاري (لا يحتاج إلى إصدار منشور):
+- [تنزيل المصدر الحالي ZIP](https://github.com/MrGhost-star/-/archive/refs/heads/stabilize-and-restructure-sukkari.zip)
+- [تنزيل المصدر الحالي TAR.GZ](https://github.com/MrGhost-star/-/archive/refs/heads/stabilize-and-restructure-sukkari.tar.gz)
+
 ## البناء محليًا
 المتطلبات: Android Studio حديث، وJDK 21، وAndroid SDK Platform 37.
 
@@ -126,6 +130,10 @@ APK builds and compressed source archives (ZIP and TAR.GZ) are published on GitH
 - [Source code TAR.GZ](https://github.com/MrGhost-star/-/releases/latest/download/Sukkari-source.tar.gz)
 
 The files are unavailable until the first automated release succeeds. The debug APK is not a production store build. A production release requires a private signing key kept outside GitHub.
+
+Current branch source archives (available without a tagged release):
+- [Download current source ZIP](https://github.com/MrGhost-star/-/archive/refs/heads/stabilize-and-restructure-sukkari.zip)
+- [Download current source TAR.GZ](https://github.com/MrGhost-star/-/archive/refs/heads/stabilize-and-restructure-sukkari.tar.gz)
 
 ## Build locally
 Requirements: recent Android Studio, JDK 21, and Android SDK Platform 37.
