@@ -34,7 +34,9 @@ class SukkariNavigationTest {
             composeRule.onNodeWithTag("nav_${tab.name.lowercase()}").assertIsDisplayed()
         }
 
-        composeRule.onNodeWithTag("redesigned_home_screen").assertIsDisplayed()\n\n        // Navigate to Schedule tab
+        composeRule.onNodeWithTag("redesigned_home_screen").assertIsDisplayed()
+
+        // Navigate to Schedule tab
         composeRule.onNodeWithTag("nav_schedule").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("جدول قياسات السكر").assertIsDisplayed()
