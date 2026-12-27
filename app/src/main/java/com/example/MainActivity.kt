@@ -507,6 +507,7 @@ private fun SukkariAppRoot(vm: SukkariViewModel) {
                             onOpenMonitorTab = { vm.openMonitorTab(it) },
                             onOpenAssistantTab = { vm.openAssistantTab(it) },
                             onOpenScheduleTab = { vm.openScheduleTab() },
+                            onOpenMedicationsTab = { vm.selectTab(AppTab.MEDICATIONS) },
                             onOpenMoreHub = { vm.selectTab(AppTab.MORE) },
                             onOpenSubScreen = { vm.openSubScreen(it) },
                             onToggleHomeCard = { vm.toggleHomeCard(it) },
