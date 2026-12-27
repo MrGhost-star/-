@@ -115,6 +115,8 @@ class SukkariComprehensiveTest {
             .performScrollToNode(hasTestTag("schedule_add_reading_btn"))
         composeRule.onNodeWithTag("schedule_main_list")
             .performScrollToNode(hasTestTag("schedule_add_reading_btn"))
+        composeRule.onNodeWithTag("schedule_main_list")
+            .performScrollToNode(hasTestTag("schedule_add_reading_btn"))
         composeRule.onNodeWithTag("schedule_add_reading_btn").performClick()
         composeRule.waitForIdle()
 
