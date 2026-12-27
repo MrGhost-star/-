@@ -32,10 +32,11 @@
 - لا تضع مفاتيح API أو كلمات مرور أو ملفات توقيع Android في Git، ولا ترفع تقارير طبية أو نسخًا احتياطية إلى مستودعات عامة.
 
 ## التنزيل
-تُنشر ملفات APK والشفرة المصدرية المضغوطة في صفحة الإصدارات بعد نشر إصدار موسوم:
+تُنشر ملفات APK والشفرة المصدرية المضغوطة بصيغتي ZIP وTAR.GZ في صفحة الإصدارات بعد نشر إصدار موسوم:
 - [أحدث إصدار](https://github.com/MrGhost-star/-/releases/latest)
 - [APK للاختبار](https://github.com/MrGhost-star/-/releases/latest/download/Sukkari-debug.apk)
 - [الشفرة المصدرية ZIP](https://github.com/MrGhost-star/-/releases/latest/download/Sukkari-source.zip)
+- [الشفرة المصدرية TAR.GZ](https://github.com/MrGhost-star/-/releases/latest/download/Sukkari-source.tar.gz)
 
 قد لا تتوفر الملفات حتى ينجح أول إصدار آلي. APK الاختبار موقّع بمفتاح Debug وليس نسخة إنتاج للمتاجر. إصدار الإنتاج يحتاج مفتاح توقيع خاصًا خارج GitHub.
 
@@ -43,24 +44,24 @@
 المتطلبات: Android Studio حديث، وJDK 21، وAndroid SDK Platform 37.
 
 Windows PowerShell:
-    .\gradlew.bat testDebugUnitTest
-    .\gradlew.bat assembleDebug
+    .\gradlew.bat :app:testDebugUnitTest
+    .\gradlew.bat :app:assembleDebug
 
 macOS / Linux:
     chmod +x ./gradlew
-    ./gradlew testDebugUnitTest
-    ./gradlew assembleDebug
+    ./gradlew :app:testDebugUnitTest
+    ./gradlew :app:assembleDebug
 
 مسار APK:
-    build/outputs/apk/debug/Sukkari-debug.apk
+    app/build/outputs/apk/debug/app-debug.apk
 
 ## بنية المشروع
     gradle/                 Gradle wrapper وversion catalog
-    src/main/java/          شيفرة Kotlin
-    src/main/res/           موارد Android
-    src/main/assets/        الأصول والمواد المرجعية
-    src/test/               اختبارات JVM وRobolectric
-    src/androidTest/        اختبارات Android على الجهاز
+    app/src/main/java/     شيفرة Kotlin
+    app/src/main/res/      موارد Android والخطوط
+    app/src/main/assets/   الأصول والمواد المرجعية
+    app/src/test/          اختبارات JVM وRobolectric
+    app/src/androidTest/   اختبارات Android على الجهاز
     docs/                   حالة المشروع والمتطلبات والأمان
     .github/workflows/      البناء والاختبار والنشر
 
@@ -99,10 +100,11 @@ macOS / Linux:
 - Never commit API keys, passwords, signing keys, medical reports, or backup files.
 
 ## Downloads
-APK builds and compressed source archives are published on GitHub Releases after a version tag is created:
+APK builds and compressed source archives (ZIP and TAR.GZ) are published on GitHub Releases after a version tag is created:
 - [Latest release](https://github.com/MrGhost-star/-/releases/latest)
 - [Debug APK](https://github.com/MrGhost-star/-/releases/latest/download/Sukkari-debug.apk)
 - [Source code ZIP](https://github.com/MrGhost-star/-/releases/latest/download/Sukkari-source.zip)
+- [Source code TAR.GZ](https://github.com/MrGhost-star/-/releases/latest/download/Sukkari-source.tar.gz)
 
 The files are unavailable until the first automated release succeeds. The debug APK is not a production store build. A production release requires a private signing key kept outside GitHub.
 
@@ -110,19 +112,19 @@ The files are unavailable until the first automated release succeeds. The debug 
 Requirements: recent Android Studio, JDK 21, and Android SDK Platform 37.
 
 Windows PowerShell:
-    .\gradlew.bat testDebugUnitTest
-    .\gradlew.bat assembleDebug
+    .\gradlew.bat :app:testDebugUnitTest
+    .\gradlew.bat :app:assembleDebug
 
 macOS / Linux:
     chmod +x ./gradlew
-    ./gradlew testDebugUnitTest
-    ./gradlew assembleDebug
+    ./gradlew :app:testDebugUnitTest
+    ./gradlew :app:assembleDebug
 
 Debug APK output:
-    build/outputs/apk/debug/Sukkari-debug.apk
+    app/build/outputs/apk/debug/app-debug.apk
 
 ## Project structure
-See the tree in the Arabic section. Kotlin packages remain under the existing com.example namespace to avoid changing the installed app identity during restructuring.
+Source and resources live under app/src/main; JVM tests are in app/src/test and instrumented tests are in app/src/androidTest. Kotlin packages remain under the existing com.example namespace to avoid changing the installed app identity during restructuring.
 
 ## Testing limitations
 Unit and Robolectric tests do not prove real Libre 3 connectivity, background delivery on every device, or clinical reliability. Real-device validation is required for sensor integration, alerts, screen-off operation, reboot recovery, and battery use. See docs/PROJECT_STATUS.md and docs/SECURITY.md.

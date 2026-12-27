@@ -24,8 +24,13 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" "platform-tools"
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -41,6 +46,7 @@ jobs:
           mkdir -p release-files
           cp app/build/outputs/apk/debug/*.apk release-files/Sukkari-debug.apk
           git archive --format=zip --output=release-files/Sukkari-source.zip HEAD
+          git archive --format=tar HEAD | gzip -9 > release-files/Sukkari-source.tar.gz
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -58,3 +64,4 @@ jobs:
           files: |
             release-files/Sukkari-debug.apk
             release-files/Sukkari-source.zip
+            release-files/Sukkari-source.tar.gz

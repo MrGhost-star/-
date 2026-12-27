@@ -985,7 +985,7 @@ class SukkariViewModel(application: Application) : AndroidViewModel(application)
         EncryptedBackupManager.createEncryptedBackupFile(
             context = app,
             password = password,
-            readings = repo.getAllReadingsOnce(),
+            readings = repo.getAllReadingsForBackup(),
             meals = repo.getAllMealsOnce(),
             medications = repo.getAllMedicationsOnce(),
             medLogs = repo.getAllMedicationLogsOnce(),
@@ -996,6 +996,13 @@ class SukkariViewModel(application: Application) : AndroidViewModel(application)
             notes = repo.getAllNotesOnce(),
             sleepLogs = repo.getAllSleepLogsOnce(),
             reminders = repo.getAllRemindersOnce(),
+            auditLogs = repo.getAllAuditLogsOnce(),
+            sensors = repo.getAllSensorsOnce(),
+            alerts = repo.getAllAlertsOnce(),
+            incidents = repo.getAllIncidentsOnce(),
+            emergencyProfile = repo.getEmergencyProfileOnce(),
+            assistantMessages = repo.getAllAssistantMessagesOnce(),
+            syncLogs = repo.getAllSyncLogsOnce(),
         )
     }
 
@@ -1015,6 +1022,13 @@ class SukkariViewModel(application: Application) : AndroidViewModel(application)
                     notes = backup.notes,
                     sleepLogs = backup.sleepLogs,
                     reminders = backup.reminders,
+                    auditLogs = backup.auditLogs,
+                    sensors = backup.sensors,
+                    alerts = backup.alerts,
+                    incidents = backup.incidents,
+                    emergencyProfile = backup.emergencyProfile,
+                    assistantMessages = backup.assistantMessages,
+                    syncLogs = backup.syncLogs,
                 )
                 "تمت الاستعادة بنجاح: ${backup.readings.size} قراءة، ${backup.meals.size} وجبة، ${backup.medications.size} دواء، ${backup.notes.size} ملاحظة."
             }

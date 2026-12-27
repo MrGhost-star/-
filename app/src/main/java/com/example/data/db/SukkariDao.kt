@@ -17,6 +17,9 @@ interface SukkariDao {
     @Query("SELECT * FROM glucose_readings WHERE isDeleted = 0 ORDER BY measuredAtMillis DESC")
     suspend fun getAllReadingsOnce(): List<GlucoseReadingEntity>
 
+    @Query("SELECT * FROM glucose_readings ORDER BY measuredAtMillis DESC")
+    suspend fun getAllReadingsForBackup(): List<GlucoseReadingEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertReading(reading: GlucoseReadingEntity): Long
 

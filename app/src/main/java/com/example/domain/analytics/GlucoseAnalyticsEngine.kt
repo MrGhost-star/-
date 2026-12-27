@@ -211,7 +211,10 @@ object GlucoseAnalyticsEngine {
 
         // Time-in-range is computed only from sensor-derived CGM points, never sparse manual entries.
         val sensorReadings = readings
-            .filter { it.source == GlucoseSource.SENSOR_DIRECT.name }
+            .filter {
+                it.source == GlucoseSource.SENSOR_DIRECT.name ||
+                    it.source == GlucoseSource.IMPORTED.name
+            }
             .distinctBy { it.measuredAtMillis }
             .sortedBy { it.measuredAtMillis }
         val sensorDistinctDays = sensorReadings
@@ -239,13 +242,13 @@ object GlucoseAnalyticsEngine {
 
         val note = when {
             sensorStats == null ->
-                "لا توجد بيانات مستشعر مستمرة كافية لحساب TIR. القراءات اليدوية والمستوردة غير المصنفة كمستشعر لا تُعامل كتغطية CGM."
+                "لا توجد بيانات مستشعر أو سلسلة CGM مستوردة مستمرة كافية لحساب TIR. القراءات اليدوية لا تُعامل كتغطية CGM."
             sensorStats.coveragePercent < 70.0 ->
                 "تغطية بيانات المستشعر منخفضة (${sensorStats.coveragePercent.toInt()}%). عُرض TIR للمدة المغطاة فقط، ولم يُعرض GMI."
             distinctDays < 14 || sensorStats.spanMillis < 14L * 24L * 60L * 60L * 1000L ->
                 "تحليل زمني للقراءات المستشعرة المغطاة. لا تتوفر مدة 14 يومًا مع تغطية كافية لعرض GMI."
             else ->
-                "TIR محسوب زمنيًا من بيانات المستشعر خلال ${sensorStats.coveredMinutes.toInt()} دقيقة مغطاة، مع استبعاد الفجوات الأكبر من 15 دقيقة."
+                "TIR محسوب زمنيًا من بيانات المستشعر أو CGM المستوردة خلال ${sensorStats.coveredMinutes.toInt()} دقيقة مغطاة، مع استبعاد الفجوات الأكبر من 15 دقيقة."
         }
 
         return GlucoseSummaryStats(

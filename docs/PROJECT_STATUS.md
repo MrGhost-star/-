@@ -14,6 +14,7 @@
 - جسر Juggluco: مسار اختياري يحتاج اختبارًا على حساس وهاتف حقيقيين.
 - استمرار الحساس والتنبيهات على Infinix Smart 10: لم يثبت ميدانيًا.
 - تشفير قاعدة Room نفسها: غير منفذ في النسخة الحالية.
+- إعدادات DataStore وتفضيلات الواجهة لا تدخل في النسخة الاحتياطية حاليًا.
 - المزامنة السحابية والمشاركة العائلية الآلية: غير منفذة.
 - نسخة iOS: غير موجودة؛ الكود الحالي Android/Kotlin.
 - المساعد: قواعد محلية ومحتوى مُعدّ مسبقًا، وليس نموذجًا لغويًا محليًا.
@@ -34,6 +35,7 @@ Last updated: 27 December 2026.
 - Juggluco bridge: optional code path; real phone and sensor validation is required.
 - Background sensor delivery and alerts on Infinix Smart 10: not field-verified.
 - Room database encryption: not implemented.
+- DataStore application preferences are not yet included in the backup.
 - Cloud sync and automatic family sharing: not implemented.
 - iOS app: not present; current codebase is Android/Kotlin.
 - Assistant: local rules and curated content, not an on-device generative model.

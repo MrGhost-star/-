@@ -371,6 +371,14 @@ class SukkariRepository(private val dao: SukkariDao) {
     }
 
     suspend fun getAllReadingsOnce() = dao.getAllReadingsOnce()
+    suspend fun getAllReadingsForBackup() = dao.getAllReadingsForBackup()
+    suspend fun getAllAuditLogsOnce() = dao.getAllAuditLogsOnce()
+    suspend fun getAllSensorsOnce() = dao.getAllSensorsOnce()
+    suspend fun getAllAlertsOnce() = dao.getAllAlertsOnce()
+    suspend fun getAllIncidentsOnce() = dao.getAllIncidentsOnce()
+    suspend fun getEmergencyProfileOnce() = dao.getEmergencyProfileOnce()
+    suspend fun getAllAssistantMessagesOnce() = dao.getAllAssistantMessagesOnce()
+    suspend fun getAllSyncLogsOnce() = dao.getAllSyncLogsOnce()
     suspend fun getAllMealsOnce() = dao.getAllMealsOnce()
     suspend fun getAllMedicationsOnce() = dao.getAllMedicationsOnce()
     suspend fun getAllMedicationLogsOnce() = dao.getAllMedicationLogsOnce()
@@ -394,29 +402,34 @@ class SukkariRepository(private val dao: SukkariDao) {
         notes: List<NoteEntity> = emptyList(),
         sleepLogs: List<SleepLogEntity> = emptyList(),
         reminders: List<ReminderEntity> = emptyList(),
+        auditLogs: List<ReadingAuditEntity> = emptyList(),
+        sensors: List<SensorDeviceEntity> = emptyList(),
+        alerts: List<AlertRecordEntity> = emptyList(),
+        incidents: List<EmergencyIncidentEntity> = emptyList(),
+        emergencyProfile: EmergencyProfileEntity? = null,
+        assistantMessages: List<AssistantMessageEntity> = emptyList(),
+        syncLogs: List<SyncLogEntity> = emptyList(),
     ) {
-        dao.clearReadings()
-        dao.clearMeals()
-        dao.clearMedications()
-        dao.clearMedicationLogs()
-        dao.clearActivities()
-        dao.clearSymptoms()
-        dao.clearLabs()
-        dao.clearAppointments()
-        dao.clearNotes()
-        dao.clearSleepLogs()
-        dao.clearReminders()
-        readings.forEach { dao.insertReading(it) }
-        meals.forEach { dao.insertMeal(it) }
-        medications.forEach { dao.insertMedication(it) }
-        medLogs.forEach { dao.insertMedicationLog(it) }
-        activities.forEach { dao.insertActivity(it) }
-        symptoms.forEach { dao.insertSymptom(it) }
-        labs.forEach { dao.insertLab(it) }
-        appointments.forEach { dao.insertAppointment(it) }
-        notes.forEach { dao.insertNote(it) }
-        sleepLogs.forEach { dao.insertSleepLog(it) }
-        reminders.forEach { dao.insertReminder(it) }
+        dao.replaceBackupSnapshot(
+            readings = readings,
+            auditLogs = auditLogs,
+            meals = meals,
+            medications = medications,
+            medLogs = medLogs,
+            activities = activities,
+            symptoms = symptoms,
+            sensors = sensors,
+            alerts = alerts,
+            labs = labs,
+            appointments = appointments,
+            incidents = incidents,
+            emergencyProfile = emergencyProfile,
+            assistantMessages = assistantMessages,
+            notes = notes,
+            sleepLogs = sleepLogs,
+            reminders = reminders,
+            syncLogs = syncLogs,
+        )
     }
 
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
