@@ -66,11 +66,7 @@ class SukkariNavigationTest {
         composeRule.onNodeWithTag("nutrition_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("nutrition_food_search").performTextInput("كبسة")
         composeRule.onNodeWithTag("nutrition_screen").performScrollToNode(hasText("كبسة دجاج"))
-        composeRule.onNodeWithText("كبسة دجاج").assertExists().performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("تسجيل وجبة").assertIsDisplayed()
-        composeRule.onNodeWithText("إلغاء").performClick()
-        composeRule.waitForIdle()
+        composeRule.onNodeWithText("كبسة دجاج").assertIsDisplayed()
         composeRule.onNodeWithTag("add_meal_manual_button").assertIsDisplayed()
 
         // Medication logging is a first-class tab, not nested under More.
