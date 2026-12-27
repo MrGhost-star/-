@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.example.data.model.AppTab
 import com.example.data.prefs.PreferencesManager
 import kotlinx.coroutines.runBlocking
@@ -68,7 +69,7 @@ class SukkariNavigationTest {
         // Less-used services remain accessible from Home.
         composeRule.onNodeWithTag("nav_home").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("home_more_hub_button").performClick()
+        composeRule.onNodeWithTag("home_more_hub_button").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("بقية الخدمات").assertExists()
         composeRule.onNodeWithText("الإعدادات والخصوصية والنسخ المشفر", substring = true).assertExists()
