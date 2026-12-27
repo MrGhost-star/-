@@ -22,7 +22,7 @@
 - **السلامة والطوارئ:** ملف الطوارئ، جهات الاتصال، والخطة التي يدخلها المستخدم أو الطبيب، وسجل الحوادث.
 - **التنبيهات والتذكيرات:** تنبيهات محلية وقنوات إشعار منفصلة وتذكيرات قابلة للجدولة.
 - **المكتبة والمساعد:** محتوى صحي محلي ومساعد قائم على القواعد والمحتوى؛ ليس نموذجًا توليديًا محليًا ولا يشخّص أو يغيّر جرعات العلاج.
-- **التحليلات:** المتوسط والتقلبات وبعض المؤشرات الإحصائية؛ TIR يُحسب زمنيًا من بيانات الحساس المباشرة فقط، مع استبعاد الفجوات التي تتجاوز 15 دقيقة. القراءات اليدوية وملفات CSV المستوردة غير الموثقة لا تُعامل كبيانات CGM.
+- **التحليلات:** المتوسط والتقلبات وبعض المؤشرات الإحصائية؛ TIR يُحسب زمنيًا من القراءات الموسومة كمصدر حساس عبر جسر Juggluco الحالي، مع استبعاد الفجوات التي تتجاوز 15 دقيقة. القراءات اليدوية وملفات CSV المستوردة غير الموثقة لا تُعامل كبيانات CGM، وهذا لا يعني وجود اتصال Bluetooth مستقل.
 - **التقارير والنسخ الاحتياطي:** تصدير PDF وCSV، ونسخة احتياطية مشفرة بكلمة مرور تشمل جداول Room الثمانية عشر ومعرّفاتها وتُستعاد داخل معاملة واحدة.
 - **الواجهة:** تصميم عربي RTL، وخيارات المظهر الفاتح والداكن.
 
@@ -101,7 +101,7 @@ macOS / Linux:
 - **Safety and emergency:** emergency profile, contacts, user/clinician-entered plans, and incident history.
 - **Alerts and reminders:** local alerts, separate notification channels, and scheduled reminders.
 - **Health library and assistant:** local reference content and a rule/content-based assistant; it is not an on-device generative model, does not diagnose, and does not change medication doses.
-- **Analytics:** averages, variability, and selected statistical indicators. TIR is time-weighted from direct sensor readings only and excludes gaps longer than 15 minutes. Manual readings and unverified CSV imports are not treated as CGM data.
+- **Analytics:** averages, variability, and selected statistical indicators. TIR is time-weighted from sensor-source readings received through the current Juggluco bridge and excludes gaps longer than 15 minutes. Manual readings and unverified CSV imports are not treated as CGM data; this does not imply standalone Bluetooth connectivity.
 - **Reports and backup:** PDF/CSV export and a password-encrypted backup covering all 18 Room tables and record IDs, restored in one database transaction.
 - **Interface:** Arabic RTL layout with light and dark appearance options.
 

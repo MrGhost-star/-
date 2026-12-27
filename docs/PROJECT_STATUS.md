@@ -9,7 +9,7 @@
 - جدول قياس يومي بسبع خانات ورسوم بيانية.
 - تنبيهات وتذكيرات محلية، وتقارير PDF/CSV ونسخ احتياطي مشفر.
 - النسخ الاحتياطي يشمل جداول Room الثمانية عشر ومعرّفات السجلات ويُستعاد داخل معاملة واحدة.
-- TIR زمني من قراءات الحساس المباشرة فقط، مع استبعاد الفجوات التي تزيد على 15 دقيقة؛ لا تدخل القراءات اليدوية أو CSV غير الموثق في TIR/GMI.
+- TIR زمني من القراءات الموسومة كمصدر حساس عبر جسر Juggluco الحالي، مع استبعاد الفجوات التي تزيد على 15 دقيقة؛ لا تدخل القراءات اليدوية أو CSV غير الموثق في TIR/GMI. هذا لا يعني وجود Bluetooth مستقل.
 - استيراد CSV يحافظ على وقت القياس الأصلي ويرفض الصفوف بلا Epoch milliseconds صالح.
 
 ### غير المكتمل
@@ -32,7 +32,7 @@ Last updated: 27 December 2026.
 - Local glucose, meal, medication, activity, sleep, symptom, lab, and appointment records.
 - Seven-slot glucose schedule and charts.
 - Local alerts/reminders, PDF/CSV reports, and password-encrypted backups covering all 18 Room tables and record IDs.
-- Time-weighted TIR uses direct sensor readings only and excludes gaps over 15 minutes; manual and unverified CSV imports are excluded from TIR/GMI.
+- Time-weighted TIR uses sensor-source readings received through the current Juggluco bridge and excludes gaps over 15 minutes; manual and unverified CSV imports are excluded from TIR/GMI. This does not imply standalone Bluetooth support.
 - CSV import preserves measurement timestamps and rejects rows without valid epoch milliseconds.
 
 ### Incomplete
