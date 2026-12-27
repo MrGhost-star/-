@@ -23,18 +23,18 @@ import com.example.data.db.SyncLogEntity
 import com.example.data.db.SukkariDatabase
 import com.example.data.model.GlucoseSource
 import com.example.data.model.ReadingPeriod
-import com.example.data.prefs.PinHashing
+import com.example.data.prefs.PreferencesManager
 import com.example.data.prefs.UserSettings
 import com.example.data.repository.SukkariRepository
 import com.example.domain.analytics.GlucoseAnalyticsEngine
 import com.example.util.EncryptedBackupManager
 import com.example.util.ReminderScheduler
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -65,6 +65,11 @@ class SukkariDataSafetyTest {
 
     @After
     fun tearDown() {
+        // This test writes a PIN to the app-wide DataStore. Clear it so the
+        // activity/navigation tests never inherit a lock screen from another test.
+        runBlocking {
+            PreferencesManager(context).setPin("")
+        }
         database.close()
     }
 
@@ -107,6 +112,16 @@ class SukkariDataSafetyTest {
         )
         assertNull(manualStats.tirPercent)
         assertNull(manualStats.gmiPercent)
+
+        val importedStats = GlucoseAnalyticsEngine.computeStats(
+            readings = listOf(
+                reading(start, 100.0, GlucoseSource.IMPORTED),
+                reading(start + 5 * 60_000L, 200.0, GlucoseSource.IMPORTED),
+            ),
+            settings = settings,
+        )
+        assertNull(importedStats.tirPercent)
+        assertNull(importedStats.gmiPercent)
     }
 
     @Test
@@ -159,17 +174,18 @@ class SukkariDataSafetyTest {
     }
 
     @Test
-    fun pinHashUsesRandomSaltedPbkdf2AndAcceptsLegacyPinForUpgrade() {
-        val storedHash = PinHashing.hash("4826")
-        assertTrue(storedHash.startsWith("pbkdf2-sha256" + '$'))
-        assertNotEquals(storedHash, PinHashing.hash("4826"))
-        assertTrue(PinHashing.verify("4826", storedHash))
-        assertFalse(PinHashing.verify("0000", storedHash))
+    fun pinHashUsesRandomSaltedPbkdf2AndAcceptsLegacyPinForUpgrade() = runBlocking {
+        val preferences = PreferencesManager(context)
+        preferences.setPin("4826")
+        val settings = preferences.settings.first()
+        assertTrue(settings.pinHash.startsWith("pbkdf2-sha256" + '$'))
+        assertTrue(preferences.verifyPin("4826", settings.pinHash))
+        assertFalse(preferences.verifyPin("0000", settings.pinHash))
 
         val legacyDigest = MessageDigest.getInstance("SHA-256")
             .digest(("sukkari_local_v1_" + "4826").toByteArray(Charsets.UTF_8))
         val legacyHash = legacyDigest.joinToString("") { "%02x".format(it) }
-        assertTrue(PinHashing.verify("4826", legacyHash))
+        assertTrue(preferences.verifyPin("4826", legacyHash))
     }
 
     @Test

@@ -313,20 +313,7 @@ class PreferencesManager(private val context: Context) {
         context.dataStore.edit { it[Keys.MED_REMINDERS] = enabled }
     }
 
-    fun verifyPin(rawPin: String, storedHash: String): Boolean =
-        PinHashing.verify(rawPin, storedHash)
-
-    private fun hashPin(pin: String): String = PinHashing.hash(pin)
-
-}
-
-/**
- * Pure PIN hashing utility so PIN verification can be tested without touching app-wide DataStore.
- * New hashes use PBKDF2-HMAC-SHA256 and a fresh random salt. Legacy fixed-salt SHA-256 hashes
- * remain verifiable for migration when users next change their PIN.
- */
-object PinHashing {
-    fun verify(rawPin: String, storedHash: String): Boolean {
+    fun verifyPin(rawPin: String, storedHash: String): Boolean {
         if (storedHash.isBlank()) return true
         if (rawPin.isBlank()) return false
 
@@ -338,8 +325,9 @@ object PinHashing {
                     ?: return@runCatching false
                 val salt = Base64.decode(parts[2], Base64.NO_WRAP)
                 val expected = Base64.decode(parts[3], Base64.NO_WRAP)
-                MessageDigest.isEqual(expected, derive(rawPin, salt, iterations))
+                MessageDigest.isEqual(expected, derivePinKey(rawPin, salt, iterations))
             } else {
+                // Backward-compatible verification; the next PIN change upgrades the hash.
                 val actual = MessageDigest.getInstance("SHA-256")
                     .digest(("sukkari_local_v1_" + rawPin).toByteArray(Charsets.UTF_8))
                 val expected = storedHash.chunked(2)
@@ -349,17 +337,16 @@ object PinHashing {
         }.getOrDefault(false)
     }
 
-    fun hash(pin: String): String {
-        require(pin.isNotBlank()) { "PIN must not be blank" }
+    private fun hashPin(pin: String): String {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val iterations = 150_000
-        val digest = derive(pin, salt, iterations)
+        val digest = derivePinKey(pin, salt, iterations)
         return "pbkdf2-sha256" + '$' + iterations + '$' +
             Base64.encodeToString(salt, Base64.NO_WRAP) + '$' +
             Base64.encodeToString(digest, Base64.NO_WRAP)
     }
 
-    private fun derive(pin: String, salt: ByteArray, iterations: Int): ByteArray {
+    private fun derivePinKey(pin: String, salt: ByteArray, iterations: Int): ByteArray {
         val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, 256)
         return try {
             SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
@@ -369,4 +356,3 @@ object PinHashing {
         }
     }
 }
-
