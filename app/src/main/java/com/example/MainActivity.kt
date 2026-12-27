@@ -207,7 +207,18 @@ private fun SukkariAppRoot(vm: SukkariViewModel) {
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { if (!selected) vm.selectTab(tab) },
-                                icon = { Icon(icon, contentDescription = tab.labelAr) },
+                                icon = {
+                                    Surface(
+                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                                        shape = RoundedCornerShape(14.dp),
+                                    ) {
+                                        Icon(
+                                            icon,
+                                            contentDescription = tab.labelAr,
+                                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp),
+                                        )
+                                    }
+                                },
                                 label = {
                                     Text(
                                         tab.labelAr,
@@ -219,7 +230,7 @@ private fun SukkariAppRoot(vm: SukkariViewModel) {
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.primary,
                                     selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    indicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
