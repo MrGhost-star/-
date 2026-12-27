@@ -147,7 +147,7 @@ fun MonitorScreen(
             containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.primary,
         ) {
-            listOf("مراقبة CGM", "جدول القياسات", "الخط الزمني").forEachIndexed { idx, title ->
+            listOf("حساس Libre 3", "جدول القياسات", "الخط الزمني").forEachIndexed { idx, title ->
                 Tab(
                     selected = selectedSubTab == idx,
                     onClick = { onSelectSubTab(idx) },
@@ -272,12 +272,22 @@ private fun MonitorChartTab(
     onClearFocusTimestamp: () -> Unit = {},
 ) {
     val ext = SukkariTheme.extended
-    val windowReadings = remember(readings, chartWindow) {
-        val cutoff = System.currentTimeMillis() - chartWindow.millis
-        readings.filter { it.measuredAtMillis >= cutoff }
+    val sensorReadings = remember(readings) {
+        readings.filter {
+            !it.isDeleted && it.source == GlucoseSource.SENSOR_DIRECT.name
+        }.sortedBy { it.measuredAtMillis }
     }
-    val stats = remember(windowReadings, settings) { GlucoseAnalyticsEngine.computeStats(windowReadings, settings) }
-    val latest = remember(readings) { readings.maxByOrNull { it.measuredAtMillis } }
+    val windowReadings = remember(sensorReadings, chartWindow) {
+        val cutoff = System.currentTimeMillis() - chartWindow.millis
+        sensorReadings.filter { it.measuredAtMillis in cutoff..System.currentTimeMillis() }
+    }
+    val stats = remember(windowReadings, settings) {
+        GlucoseAnalyticsEngine.computeStats(windowReadings, settings)
+    }
+    val latest = remember(sensorReadings) { sensorReadings.lastOrNull() }
+    val latestIsStale = latest?.let {
+        DateTimeHelper.relativeFreshness(it.measuredAtMillis).second
+    } ?: true
     val unreadAlerts = remember(alerts) { alerts.count { !it.isRead } }
     var showMarkers by remember { mutableStateOf(true) }
 
@@ -290,7 +300,7 @@ private fun MonitorChartTab(
         item(key = "cgm_status_card") {
             LibreStyleGlucoseCard(
                 latest = latest,
-                allReadings = readings,
+                allReadings = sensorReadings,
                 settings = settings,
                 footerContent = {
                     Column(
@@ -298,14 +308,19 @@ private fun MonitorChartTab(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "${activeSensor?.name ?: "مراقبة حساس السكر (CGM)"} • ${sensorState.labelAr}",
+                            text = "${activeSensor?.name ?: "FreeStyle Libre 3"} • ${sensorState.labelAr}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.align(Alignment.CenterHorizontally),
                         )
-                        // Fast slot-picker button DIRECTLY under the glucose number
+                        Text(
+                            "المصدر: قراءات حساس Libre 3 المسجلة داخل التطبيق",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        )
                         Button(
-                            onClick = onQuickAddReading,
+                            onClick = onOpenDevices,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -314,24 +329,27 @@ private fun MonitorChartTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 52.dp)
-                                .testTag("cgm_quick_slot_button"),
+                                .testTag("cgm_manage_sensor_button"),
                         ) {
-                            Icon(Icons.Rounded.TouchApp, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Sensors, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("اضغط لتسجيل السكر واختيار الخانة", fontWeight = FontWeight.Bold)
+                            Text("إدارة اتصال حساس Libre 3", fontWeight = FontWeight.Bold)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = onOpenFullTable, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                                 Icon(Icons.Rounded.TableChart, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("الجدول")
-                            }
-                            OutlinedButton(onClick = onOpenDevices, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                                Text("الحساس")
+                                Text("جدول القياسات")
                             }
                             OutlinedButton(onClick = onOpenAlerts, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                                Text(if (unreadAlerts > 0) "تنبيه ($unreadAlerts)" else "التنبيهات")
+                                Text(if (unreadAlerts > 0) "التنبيهات ($unreadAlerts)" else "التنبيهات")
                             }
+                        }
+                        TextButton(
+                            onClick = onQuickAddReading,
+                            modifier = Modifier.align(Alignment.CenterHorizontally).testTag("cgm_manual_entry_secondary"),
+                        ) {
+                            Text("إضافة قراءة يدوية بشكل اختياري")
                         }
                     }
                 },
@@ -339,7 +357,7 @@ private fun MonitorChartTab(
         }
 
         // Inline High / Low Alert Banner when latest reading is out of range
-        if (latest != null && (latest.valueMgDl < settings.targetLowMgDl || latest.valueMgDl > settings.targetHighMgDl)) {
+        if (latest != null && !latestIsStale && (latest.valueMgDl < settings.targetLowMgDl || latest.valueMgDl > settings.targetHighMgDl)) {
             val isLow = latest.valueMgDl < settings.targetLowMgDl
             val alertColor = if (isLow) ext.low else ext.high
             item(key = "inline_glucose_alert") {
@@ -430,7 +448,7 @@ private fun MonitorChartTab(
                         }
                     }
                     SukkariGlucoseChart(
-                        readings = readings,
+                        readings = sensorReadings,
                         meals = meals,
                         medLogs = medLogs,
                         activities = activities,
@@ -455,21 +473,21 @@ private fun MonitorChartTab(
                         }
                     }
                     Text(
-                        text = "اضغط على أي نقطة أو مرّر إصبعك أفقيًا على المنحنى لعرض القيمة والوقت والدقة ومصدر القراءة والأحداث القريبة.",
+                        text = "يعرض المنحنى قراءات Libre 3 الواردة من مصدر الحساس فقط. قد تظهر فجوات عند توقف وصول البيانات؛ لا تُستكمل الفجوات بقراءات يدوية.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
-        if (stats.count > 0 && stats.tirPercent != null && stats.abovePercent != null && stats.belowPercent != null) {
+        if (sensorReadings.isNotEmpty() && stats.tirPercent != null && stats.abovePercent != null && stats.belowPercent != null) {
             item(key = "range_distribution") {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, ext.cardBorder),
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("توزيع القراءات داخل النطاق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("توزيع قراءات Libre 3 داخل النطاق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         RangeDistributionBar(stats.tirPercent, stats.abovePercent, stats.belowPercent)
                     }
                 }
@@ -481,22 +499,22 @@ private fun MonitorChartTab(
                 border = BorderStroke(1.dp, ext.cardBorder),
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("مقارنة المتوسطات (صائم • فاطر • عشوائي)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("متوسطات قراءات الحساس حسب الوقت", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     PeriodAveragesChart(readings = windowReadings, settings = settings)
                 }
             }
         }
         item(key = "metrics_row_1") {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricTile("المتوسط", stats.averageMgDl?.let { settings.unit.format(it) } ?: "—", settings.unit.labelAr, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                MetricTile("TIR داخل النطاق", stats.tirPercent?.let { "${it.toInt()}%" } ?: "—", "${stats.count} قراءة", ext.inRange, Modifier.weight(1f))
+                MetricTile("متوسط الحساس", stats.averageMgDl?.let { settings.unit.format(it) } ?: "—", settings.unit.labelAr, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                MetricTile("الوقت داخل النطاق", stats.tirPercent?.let { "${it.toInt()}%" } ?: "—", "${stats.count} قراءة حساس", ext.inRange, Modifier.weight(1f))
             }
         }
         item(key = "metrics_row_2") {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricTile("أعلى النطاق", stats.abovePercent?.let { "${it.toInt()}%" } ?: "—", "> ${settings.unit.format(settings.targetHighMgDl)}", ext.high, Modifier.weight(1f))
                 MetricTile("أقل النطاق", stats.belowPercent?.let { "${it.toInt()}%" } ?: "—", "< ${settings.unit.format(settings.targetLowMgDl)}", ext.low, Modifier.weight(1f))
-                MetricTile("الفجوات", "${stats.gapCount}", "> 8 ساعات", ext.stale, Modifier.weight(1f))
+                MetricTile("فجوات البيانات", "${stats.gapCount}", "بين قراءات الحساس", ext.stale, Modifier.weight(1f))
             }
         }
         item(key = "sufficiency_note") {
