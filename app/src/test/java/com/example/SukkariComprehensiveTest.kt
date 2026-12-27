@@ -262,6 +262,8 @@ class SukkariComprehensiveTest {
         composeRule.waitForIdle()
 
         // Manual entry is an explicit secondary path for a Libre 3 user.
+        composeRule.onNodeWithTag("schedule_main_list")
+            .performScrollToNode(hasTestTag("schedule_add_reading_btn"))
         composeRule.onNodeWithTag("schedule_add_reading_btn").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("sheet_slot_BEFORE_BREAKFAST").performClick()
