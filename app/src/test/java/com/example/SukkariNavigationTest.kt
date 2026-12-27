@@ -69,8 +69,9 @@ class SukkariNavigationTest {
         // Less-used services remain accessible from Home.
         composeRule.onNodeWithTag("nav_home").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("home_more_hub_button").performClick()
+        composeRule.onNodeWithTag("home_more_hub_button").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("more_hub_list").assertIsDisplayed()
         composeRule.onNodeWithText("بقية الخدمات").assertExists()
         composeRule.onNodeWithTag("more_hub_list")
             .performScrollToNode(hasText("الإعدادات والخصوصية والنسخ المشفر", substring = true))
