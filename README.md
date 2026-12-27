@@ -12,7 +12,7 @@
 
 ## الميزات الموجودة في قاعدة المشروع
 
-- **الرئيسية:** ملخص اليوم، آخر قراءة متاحة، مؤشرات السكر، التنبيهات، المواعيد والاختصارات.
+- **الرئيسية:** لوحة Android مُعاد تصميمها تجمع بطاقة القراءة وحداثتها، التسجيل السريع والصوتي، منحنى الجلوكوز، ملخص آخر 24 ساعة، التنبيهات والمواعيد.
 - **الجلوكوز والمراقبة:** سجل القراءات مع المصدر والوقت، رسوم بيانية، تاريخ القراءات، وحالة البيانات المتاحة.
 - **جدول القياسات:** قالب يومي موحد بسبع خانات، ومتوسط يومي يُحسب تلقائيًا من الخانات المدخلة فقط، مع التقويم وحفظ السجلات محليًا. بيانات كل تثبيت تبقى على جهاز المستخدم ولا تُضمّن في الشفرة المصدرية.
 - **التغذية:** تسجيل الوجبات والأطعمة السعودية، والكربوهيدرات والسعرات والعناصر الغذائية والملاحظات.
@@ -24,7 +24,7 @@
 - **المكتبة والمساعد:** محتوى صحي محلي ومساعد قائم على القواعد والمحتوى؛ ليس نموذجًا توليديًا محليًا ولا يشخّص أو يغيّر جرعات العلاج.
 - **التحليلات:** المتوسط والتقلبات وبعض المؤشرات الإحصائية؛ TIR يُحسب زمنيًا من القراءات الموسومة كمصدر حساس عبر جسر Juggluco الحالي، مع استبعاد الفجوات التي تتجاوز 15 دقيقة. القراءات اليدوية وملفات CSV المستوردة غير الموثقة لا تُعامل كبيانات CGM، وهذا لا يعني وجود اتصال Bluetooth مستقل.
 - **التقارير والنسخ الاحتياطي:** تصدير PDF وCSV، ونسخة احتياطية مشفرة بكلمة مرور تشمل جداول Room الثمانية عشر ومعرّفاتها وتُستعاد داخل معاملة واحدة.
-- **الواجهة:** تصميم عربي RTL، وخيارات المظهر الفاتح والداكن.
+- **الواجهة:** تصميم عربي RTL بخط IBM Plex Arabic، ألوان أخضر وعاجي، بطاقات واضحة، تنقل سفلي محسّن، ودعم المظهر الفاتح والداكن. إعادة التصميم الحالية بدأت بالرئيسية والتنقل، وبقية الشاشات تُحدّث على مراحل.
 
 ## حالة Libre 3 وLibre 3 Plus
 - **الاتصال المباشر المستقل عبر Bluetooth غير منفذ.** فاحص BLE يبحث عن الأجهزة القريبة فقط ولا يقرأ بيانات المستشعر.
@@ -95,7 +95,7 @@ macOS / Linux:
 
 ## Codebase features
 
-- **Home:** daily overview, latest available reading, glucose indicators, alerts, appointments, and shortcuts.
+- **Home:** refreshed native Android dashboard with reading freshness, quick manual and voice logging, glucose chart, 24-hour summary, alerts, and appointments.
 - **Glucose monitoring:** timestamped readings with source labels, charts, history, and available data status.
 - **Daily schedule:** a shared seven-slot template with a live daily average calculated only from populated slots, calendar navigation, and local history. User readings remain in the app's local device database and are never bundled into the public source.
 - **Nutrition:** meal and Saudi-food logging, carbohydrates, calories, nutrients, and notes.
@@ -107,7 +107,7 @@ macOS / Linux:
 - **Health library and assistant:** local reference content and a rule/content-based assistant; it is not an on-device generative model, does not diagnose, and does not change medication doses.
 - **Analytics:** averages, variability, and selected statistical indicators. TIR is time-weighted from sensor-source readings received through the current Juggluco bridge and excludes gaps longer than 15 minutes. Manual readings and unverified CSV imports are not treated as CGM data; this does not imply standalone Bluetooth connectivity.
 - **Reports and backup:** PDF/CSV export and a password-encrypted backup covering all 18 Room tables and record IDs, restored in one database transaction.
-- **Interface:** Arabic RTL layout with light and dark appearance options.
+- **Interface:** Arabic RTL, IBM Plex Arabic, forest-green and warm-ivory palette, clearer cards, refined bottom navigation, and light/dark modes. The current redesign starts with Home and navigation; remaining screens will be refreshed incrementally.
 
 ## Libre 3 / Libre 3 Plus status
 - **Direct standalone Bluetooth sensor connectivity is not implemented.** BLE performs discovery only; it does not read sensor glucose data.
