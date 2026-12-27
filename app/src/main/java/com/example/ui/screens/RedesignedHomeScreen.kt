@@ -354,6 +354,7 @@ fun RedesignedHomeScreen(
                 }
             }
 
+            if (HomeCardId.QUICK_ACTIONS.name !in settings.hiddenHomeCards) {
             item(key = "redesign_shortcuts") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     RedesignSectionTitle("الوصول السريع", "كل ما تحتاجه يوميًا")
@@ -400,6 +401,8 @@ fun RedesignedHomeScreen(
                 }
             }
 
+            }
+
             if (HomeCardId.TIR_SUMMARY.name !in settings.hiddenHomeCards) {
                 item(key = "redesign_summary") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -444,6 +447,7 @@ fun RedesignedHomeScreen(
                 }
             }
 
+            if (HomeCardId.MINI_CHART.name !in settings.hiddenHomeCards) {
             item(key = "redesign_chart") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -477,6 +481,9 @@ fun RedesignedHomeScreen(
                 }
             }
 
+            }
+
+            if (HomeCardId.TODAY_LOGS.name !in settings.hiddenHomeCards) {
             item(key = "redesign_day_overview") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     RedesignSectionTitle("يومك باختصار", "سجلات اليوم من جهازك")
@@ -509,7 +516,9 @@ fun RedesignedHomeScreen(
                 }
             }
 
-            if (unreadAlerts.isNotEmpty()) {
+            }
+
+            if (HomeCardId.ALERTS_APPOINTMENT.name !in settings.hiddenHomeCards && unreadAlerts.isNotEmpty()) {
                 item(key = "redesign_alerts") {
                     val latestAlert = unreadAlerts.maxByOrNull { it.timestampMillis }
                     Surface(
@@ -554,6 +563,7 @@ fun RedesignedHomeScreen(
                 item(key = "redesign_personal_items") {
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         RedesignSectionTitle("متابعتك", "تفاصيل تساعدك على التنظيم")
+                        if (HomeCardId.ALERTS_APPOINTMENT.name !in settings.hiddenHomeCards) {
                         nextAppointment?.let { appointment ->
                             InfoRowCard(
                                 title = "موعدك القادم",
@@ -566,6 +576,7 @@ fun RedesignedHomeScreen(
                                 icon = Icons.Outlined.CalendarMonth,
                                 onClick = { onOpenSubScreen(SubScreen.APPOINTMENTS) },
                             )
+                        }
                         }
                         if (latestNote != null) {
                             InfoRowCard(
