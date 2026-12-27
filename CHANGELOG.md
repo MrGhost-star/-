@@ -62,3 +62,18 @@
 - Reused the current glucose, analytics, and data components instead of adding demo readings or changing the database.
 
 > ملاحظة / Note: اتصال Libre 3 المباشر غير منفذ بعد، وقاعدة Room غير مشفرة في هذه الدفعة. لا تستخدم APK الاختبار بدل جهاز أو تطبيق مراقبة معتمد.
+
+
+## قيد التنفيذ — تهيئة دمج محرك Libre 3 المباشر
+
+### العربية
+- اختيار مشروع Juggluco كمصدر لمحرك Android BLE، وتثبيت نسخة المراجعة على `81f59687334771a44a6e348994f95f0065a671b5`.
+- اعتماد GPL-3.0-or-later وحفظ ملف الترخيص وإشعار النسبة للمصدر.
+- إضافة وثيقة تفصل تبعيات المحرك وخطة فصله واختباره.
+- **لم يتم بعد دمج المحرك داخل تطبيق سُكّري؛ لا يوجد اتصال Libre 3 مباشر في APK الحالي.** يبقى الجسر المحلي اختياريًا.
+
+### English
+- Selected Juggluco as the Android BLE engine source and pinned the reviewed revision to `81f59687334771a44a6e348994f95f0065a671b5`.
+- Adopted GPL-3.0-or-later and added the license and upstream attribution notice.
+- Documented engine dependencies, extraction boundaries, and validation gates.
+- **The engine is not yet integrated into the Sukkari app; the current APK has no direct Libre 3 connection.** The optional local bridge remains available.
