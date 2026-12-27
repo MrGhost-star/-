@@ -29,34 +29,49 @@ class SukkariNavigationTest {
         }
         composeRule.waitForIdle()
 
-        // All 5 tabs appear in the bottom NavigationBar
-        AppTab.entries.forEach { tab ->
+        // Only daily-use areas live in the bottom navigation.
+        val primaryTabs = listOf(
+            AppTab.HOME,
+            AppTab.MONITOR,
+            AppTab.SCHEDULE,
+            AppTab.LOG,
+            AppTab.MEDICATIONS,
+        )
+        primaryTabs.forEach { tab ->
             composeRule.onNodeWithTag("nav_${tab.name.lowercase()}").assertIsDisplayed()
         }
-
         composeRule.onNodeWithTag("redesigned_home_screen").assertIsDisplayed()
 
-        // Navigate to Schedule tab
-        composeRule.onNodeWithTag("nav_schedule").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("جدول قياسات السكر").assertIsDisplayed()
-
-        // Navigate to Monitor tab
+        // Libre 3 monitoring and the measurements schedule are direct tabs.
         composeRule.onNodeWithTag("nav_monitor").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("منحنى الجلوكوز", substring = true).assertExists()
+        composeRule.onNodeWithTag("monitor_tab_0").assertIsDisplayed()
+        composeRule.onNodeWithTag("monitor_tab_1").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("جدول قياسات السكر التفاعلي", substring = true).assertExists()
 
-        // Navigate to Log tab
+        composeRule.onNodeWithTag("nav_schedule").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("schedule_main_list").assertIsDisplayed()
+        composeRule.onNodeWithTag("schedule_calendar_button").assertIsDisplayed()
+
+        // Food logging has its own tab.
         composeRule.onNodeWithTag("nav_log").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("add_meal_manual_button").assertIsDisplayed()
 
-        // Navigate to More tab
-        composeRule.onNodeWithTag("nav_more").performClick()
+        // Medication logging is a first-class tab, not nested under More.
+        composeRule.onNodeWithTag("nav_medications").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("ربط حساس Libre 3", substring = true).assertExists()
+        composeRule.onNodeWithText("إضافة دواء حسب الوصفة الطبية").assertIsDisplayed()
 
-        // Navigate back to Home tab
+        // Less-used services remain accessible from Home.
         composeRule.onNodeWithTag("nav_home").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("home_more_hub_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("بقية الخدمات").assertExists()
+        composeRule.onNodeWithText("الإعدادات والخصوصية والنسخ المشفر", substring = true).assertExists()
+
     }
 }
