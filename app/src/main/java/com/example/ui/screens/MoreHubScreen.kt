@@ -70,18 +70,6 @@ fun MoreHubScreen(
     val surface = MaterialTheme.colorScheme.surface
     val entries = listOf(
         HubMenuEntry(
-            SubScreen.CONNECT_LIBRE3,
-            "ربط حساس Libre 3 (مباشر)",
-            "SUKKARI DIRECT SENSOR CONNECT • جسر Juggluco المحلي وفحص NFC والبلوتوث",
-            Icons.Rounded.Sensors, primary, ext.mintCard, "hub_connect_libre3_card",
-        ),
-        HubMenuEntry(
-            SubScreen.GLUCOSE_SCHEDULE,
-            "جدول قياسات السكر (7 قياسات)",
-            "تقويم يومي، إتمام القياسات، تذكيرات ذكية، ومقارنة أسبوعية",
-            Icons.Rounded.CalendarMonth, ext.inRange, ext.sageCard, "hub_glucose_schedule_card",
-        ),
-        HubMenuEntry(
             SubScreen.ASSISTANT,
             "مساعد سُكّري الذكي (SUKKARI AI)",
             "تحليل القراءات والإجابة بالعربية واللهجة السعودية وفق مصادر MOH وSFDA",
@@ -198,13 +186,13 @@ fun MoreHubScreen(
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                "المركز الطبي والإعدادات",
+                                "بقية الخدمات",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = ext.heroText,
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                "خصوصية محلية 100% — جميع بياناتك محفوظة داخل جهازك دون خادم مركزي.",
+                                "إعدادات التطبيق، الخصوصية، التقارير، المتابعة الطبية والمساعدة.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ext.heroSubText,
                             )
