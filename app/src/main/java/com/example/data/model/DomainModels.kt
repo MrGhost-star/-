@@ -132,6 +132,7 @@ enum class AppTab(val labelAr: String) {
     MONITOR("الجلوكوز"),
     SCHEDULE("الجدول"),
     LOG("التغذية"),
+    MEDICATIONS("الأدوية"),
     MORE("المزيد"),
 }
 
