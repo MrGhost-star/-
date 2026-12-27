@@ -210,11 +210,10 @@ object GlucoseAnalyticsEngine {
         val cv = if (avg > 0) (sd / avg) * 100.0 else 0.0
 
         // Time-in-range is computed only from sensor-derived CGM points, never sparse manual entries.
+        // Only records received from the configured CGM bridge can contribute to TIR/GMI.
+        // User-imported CSV rows are unverified and must not be presented as sensor coverage.
         val sensorReadings = readings
-            .filter {
-                it.source == GlucoseSource.SENSOR_DIRECT.name ||
-                    it.source == GlucoseSource.IMPORTED.name
-            }
+            .filter { it.source == GlucoseSource.SENSOR_DIRECT.name }
             .distinctBy { it.measuredAtMillis }
             .sortedBy { it.measuredAtMillis }
         val sensorDistinctDays = sensorReadings
@@ -242,13 +241,13 @@ object GlucoseAnalyticsEngine {
 
         val note = when {
             sensorStats == null ->
-                "لا توجد بيانات مستشعر أو سلسلة CGM مستوردة مستمرة كافية لحساب TIR. القراءات اليدوية لا تُعامل كتغطية CGM."
+                "لا توجد بيانات مستشعر متصلة كافية لحساب TIR. القراءات اليدوية أو المستوردة لا تُعامل كتغطية CGM موثوقة."
             sensorStats.coveragePercent < 70.0 ->
                 "تغطية بيانات المستشعر منخفضة (${sensorStats.coveragePercent.toInt()}%). عُرض TIR للمدة المغطاة فقط، ولم يُعرض GMI."
-            distinctDays < 14 || sensorStats.spanMillis < 14L * 24L * 60L * 60L * 1000L ->
+            sensorDistinctDays < 14 || sensorStats.spanMillis < 14L * 24L * 60L * 60L * 1000L ->
                 "تحليل زمني للقراءات المستشعرة المغطاة. لا تتوفر مدة 14 يومًا مع تغطية كافية لعرض GMI."
             else ->
-                "TIR محسوب زمنيًا من بيانات المستشعر أو CGM المستوردة خلال ${sensorStats.coveredMinutes.toInt()} دقيقة مغطاة، مع استبعاد الفجوات الأكبر من 15 دقيقة."
+                "TIR محسوب زمنيًا من بيانات المستشعر المباشرة خلال ${sensorStats.coveredMinutes.toInt()} دقيقة مغطاة، مع استبعاد الفجوات الأكبر من 15 دقيقة."
         }
 
         return GlucoseSummaryStats(

@@ -63,9 +63,13 @@ object EncryptedBackupManager {
 
     private fun deriveKey(password: String, salt: ByteArray): SecretKeySpec {
         val spec = PBEKeySpec(password.toCharArray(), salt, ITERATIONS, KEY_LENGTH)
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val bytes = factory.generateSecret(spec).encoded
-        return SecretKeySpec(bytes, "AES")
+        return try {
+            val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            val bytes = factory.generateSecret(spec).encoded
+            SecretKeySpec(bytes, "AES")
+        } finally {
+            spec.clearPassword()
+        }
     }
 
     fun createEncryptedBackupFile(
@@ -376,7 +380,7 @@ object EncryptedBackupManager {
         val cipherText = cipher.doFinal(root.toString().toByteArray(Charsets.UTF_8))
 
         val envelope = JSONObject().apply {
-            put("format", "SUKKARI_AES256GCM_V1")
+            put("format", "SUKKARI_AES256GCM_V2")
             put("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
             put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
             put("payload", Base64.encodeToString(cipherText, Base64.NO_WRAP))
@@ -390,7 +394,10 @@ object EncryptedBackupManager {
 
     fun decryptBackup(encryptedText: String, password: String): DecryptedBackup {
         val env = JSONObject(encryptedText)
-        require(env.optString("format") == "SUKKARI_AES256GCM_V1") { "صيغة النسخة الاحتياطية غير مدعومة" }
+        val format = env.optString("format")
+        require(format == "SUKKARI_AES256GCM_V1" || format == "SUKKARI_AES256GCM_V2") {
+            "صيغة النسخة الاحتياطية غير مدعومة"
+        }
         val salt = Base64.decode(env.getString("salt"), Base64.NO_WRAP)
         val iv = Base64.decode(env.getString("iv"), Base64.NO_WRAP)
         val payload = Base64.decode(env.getString("payload"), Base64.NO_WRAP)

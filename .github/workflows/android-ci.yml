@@ -2,7 +2,7 @@ name: Sukkari Android CI
 
 on:
   push:
-    branches: [main, stabilize-and-restructure-sukkari]
+    branches: [stabilize-and-restructure-sukkari]
     tags: ["v*"]
   pull_request:
     branches: [main]
@@ -67,6 +67,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: Sukkari ${{ github.ref_name }} — Debug test build
+          prerelease: true
           generate_release_notes: true
           files: |
             release-files/Sukkari-debug.apk

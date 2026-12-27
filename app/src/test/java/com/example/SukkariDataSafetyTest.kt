@@ -65,6 +65,11 @@ class SukkariDataSafetyTest {
 
     @After
     fun tearDown() {
+        // This test writes a PIN to the app-wide DataStore. Clear it so the
+        // activity/navigation tests never inherit a lock screen from another test.
+        runBlocking {
+            PreferencesManager(context).setPin("")
+        }
         database.close()
     }
 
@@ -107,6 +112,16 @@ class SukkariDataSafetyTest {
         )
         assertNull(manualStats.tirPercent)
         assertNull(manualStats.gmiPercent)
+
+        val importedStats = GlucoseAnalyticsEngine.computeStats(
+            readings = listOf(
+                reading(start, 100.0, GlucoseSource.IMPORTED),
+                reading(start + 5 * 60_000L, 200.0, GlucoseSource.IMPORTED),
+            ),
+            settings = settings,
+        )
+        assertNull(importedStats.tirPercent)
+        assertNull(importedStats.gmiPercent)
     }
 
     @Test

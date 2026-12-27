@@ -8,6 +8,9 @@
 - سجلات للقراءات والوجبات والأدوية والنشاط والنوم والأعراض والتحاليل والمواعيد.
 - جدول قياس يومي بسبع خانات ورسوم بيانية.
 - تنبيهات وتذكيرات محلية، وتقارير PDF/CSV ونسخ احتياطي مشفر.
+- النسخ الاحتياطي يشمل جداول Room الثمانية عشر ومعرّفات السجلات ويُستعاد داخل معاملة واحدة.
+- TIR زمني من قراءات الحساس المباشرة فقط، مع استبعاد الفجوات التي تزيد على 15 دقيقة؛ لا تدخل القراءات اليدوية أو CSV غير الموثق في TIR/GMI.
+- استيراد CSV يحافظ على وقت القياس الأصلي ويرفض الصفوف بلا Epoch milliseconds صالح.
 
 ### غير المكتمل
 - اتصال Libre 3 / Libre 3 Plus المباشر عبر Bluetooth: غير منفذ.
@@ -28,7 +31,9 @@ Last updated: 27 December 2026.
 - Android application built with Kotlin and Jetpack Compose.
 - Local glucose, meal, medication, activity, sleep, symptom, lab, and appointment records.
 - Seven-slot glucose schedule and charts.
-- Local alerts/reminders, PDF/CSV reports, and password-encrypted backup.
+- Local alerts/reminders, PDF/CSV reports, and password-encrypted backups covering all 18 Room tables and record IDs.
+- Time-weighted TIR uses direct sensor readings only and excludes gaps over 15 minutes; manual and unverified CSV imports are excluded from TIR/GMI.
+- CSV import preserves measurement timestamps and rejects rows without valid epoch milliseconds.
 
 ### Incomplete
 - Direct Libre 3 / Libre 3 Plus Bluetooth connection: not implemented.
