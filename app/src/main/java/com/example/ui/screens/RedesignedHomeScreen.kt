@@ -562,8 +562,8 @@ fun RedesignedHomeScreen(
                         if (latestNote != null) {
                             InfoRowCard(
                                 title = "آخر ملاحظة",
-                                value = latestNote.title.ifBlank { "ملاحظة شخصية" },
-                                detail = latestNote.content.take(72),
+                                value = latestNote.linkedLabel.ifBlank { "ملاحظة شخصية" },
+                                detail = latestNote.text.take(72),
                                 icon = Icons.Outlined.EditNote,
                                 onClick = onAddNote,
                             )
